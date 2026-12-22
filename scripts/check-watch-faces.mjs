@@ -150,12 +150,11 @@ assert.deepEqual(
 );
 assert.equal(bezelFaces.count, 20, 'the board still counts Bezel Auth');
 for (const face of watchFaces) {
-  if (face.url)
-    assert.match(
-      face.url,
-      /^https:\/\/apps\.garmin\.com\/apps\/[0-9a-f-]{36}$/,
-      `${face.name} links its own public listing`,
-    );
+  assert.match(
+    face.url,
+    /^https:\/\/apps\.garmin\.com\/apps\/[0-9a-f-]{36}$/,
+    `${face.name} links its own public listing`,
+  );
   for (const format of ['jpg', 'avif']) {
     const still = await fs.readFile(
       new URL(
@@ -166,10 +165,6 @@ for (const face of watchFaces) {
     assert.ok(still.length > 2000, `${face.id}.${format} is a real image`);
   }
 }
-assert.ok(
-  watchFaces.find((face) => face.id === 'nightwatch').url,
-  'Nightwatch links its listing',
-);
 const component = await fs.readFile(
   new URL('../app/watch-showcase.tsx', import.meta.url),
   'utf8',

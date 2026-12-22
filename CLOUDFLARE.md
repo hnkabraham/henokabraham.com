@@ -821,3 +821,11 @@ Source `e96ec80`. Production version `016c5a57-bbb5-42ff-8208-00e51dfdd5e2`; the
 - `.claude/` is ignored by Git and by oxlint, whose run a worktree's own config had stopped. `main` was fast-forwarded to this branch; it had stood at 2026-09-16.
 
 On the live site the same checks pass as on the local build: no Garage requests without WebGL, the scene ready with it (Chromium, and WebKit at phone size), no sideways scroll at 320 and 390px in either engine, all nine briefings opening and closing on desktop and phone, and the three credits pages opening from the home page.
+
+## Content policy, page cache and shorter route arcs of 2026-12-08
+
+Production version `2db1faae-5359-471c-bbe1-4f4bc07f81ed`, deployed 2026-12-08 at 15:22 UTC from a working tree that wasn't committed until 2026-12-21, as `e2ca346`. On 2026-12-21 all 38 files under `/_next/static/` on the live site matched that build.
+
+- The home page has a full Content-Security-Policy instead of only `frame-ancestors`, and HSTS covers subdomains. `/credits/*` has the same, and is cached for an hour.
+- Route arcs are sampled by their length and drop a trailing `.0`, so the 104 of them take 14 KB of the page instead of 108 KB (4.4 KB instead of 32 KB gzipped).
+- The home page was cached at the edge for five minutes. Measured on 2026-12-21 over 20 requests each, a cached page took a median 40 ms to its first byte and a rendered one 31 ms. The cache key didn't name the build either, so a page cached before a deploy could have pointed at files the deploy removed. The next commit takes the cache out; it is still live until the next deploy.

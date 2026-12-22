@@ -68,12 +68,11 @@ export function routePath(flight: Pick<PersonalFlight, 'from' | 'to'>) {
     a[0] * axis[1] - a[1] * axis[0],
   ];
   const norm = Math.hypot(...perpendicular);
-  let previousX: number | null = null;
   const segments: string[] = [];
   const steps = Math.max(8, Math.min(28, Math.ceil(omega * 16)));
   const fmt = (n: number) => n.toFixed(1).replace(/\.0$/, '');
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
+  // The point a fraction `t` along the arc, in map units.
+  const at = (t: number) => {
     const v =
       Math.abs(sin) < 0.000001
         ? a.map(
@@ -88,14 +87,30 @@ export function routePath(flight: Pick<PersonalFlight, 'from' | 'to'>) {
           );
     const lon = (Math.atan2(v[1], v[0]) * 180) / Math.PI;
     const lat = (Math.atan2(v[2], Math.hypot(v[0], v[1])) * 180) / Math.PI;
-    const x = ((lon + 180) / 360) * 1000,
-      y = ((90 - lat) / 180) * 500;
-    const command =
-      previousX === null || Math.abs(x - previousX) > 500 ? 'M' : 'L';
-    // A tenth of a map unit is a tenth of a pixel at the native 1000 × 500;
-    // adaptive sampling keeps long arcs smooth while trimming ~100 KB of SVG.
-    segments.push(`${command}${fmt(x)},${fmt(y)}`);
-    previousX = x;
+    return [((lon + 180) / 360) * 1000, ((90 - lat) / 180) * 500];
+  };
+  // A tenth of a map unit is a tenth of a pixel at the native 1000 × 500, and
+  // sampling by length keeps the 104 inline arcs to about 14 KB of the page.
+  let previous: number[] | null = null;
+  for (let i = 0; i <= steps; i++) {
+    const [x, y] = at(i / steps);
+    if (previous && Math.abs(x - previous[0]) > 500) {
+      // The arc crosses the date line inside this step: find where, and run
+      // it out to one edge of the map and back in from the other. Breaking
+      // between the samples instead left it up to 14 units short of the edge.
+      let before = (i - 1) / steps,
+        after = i / steps;
+      for (let k = 0; k < 20; k++) {
+        const middle = (before + after) / 2;
+        if (Math.abs(at(middle)[0] - previous[0]) > 500) after = middle;
+        else before = middle;
+      }
+      const edge = previous[0] > 500 ? 1000 : 0,
+        latitude = fmt(at(before)[1]);
+      segments.push(`L${edge},${latitude}`, `M${1000 - edge},${latitude}`);
+    }
+    segments.push(`${previous ? 'L' : 'M'}${fmt(x)},${fmt(y)}`);
+    previous = [x, y];
   }
   return segments.join(' ');
 }

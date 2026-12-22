@@ -183,8 +183,8 @@ export default function WatchShowcase() {
           <p className="eyebrow">BEZEL / ON THE WRIST</p>
           <h2 id="wrist-title">On your time.</h2>
           <p className="wrist-caption">
-            Three of the free faces I made for the Garmin epix (Gen 2), drawn
-            here by a port of their own code.
+            Three of the free faces I made for Garmin watches, drawn here by a
+            port of their own code.
           </p>
         </div>
         <fieldset className="wrist-mode mono" aria-label="Display">
@@ -230,25 +230,21 @@ export default function WatchShowcase() {
               </span>
               <span className="wrist-name">
                 {face.name}
-                {face.url && <ArrowUpRight size={16} />}
+                <ArrowUpRight size={16} />
               </span>
               <span className="wrist-line">{face.line}</span>
             </>
           );
           return (
             <li key={face.id}>
-              {face.url ? (
-                <a
-                  className="wrist-face"
-                  href={face.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {card}
-                </a>
-              ) : (
-                <div className="wrist-face">{card}</div>
-              )}
+              <a
+                className="wrist-face"
+                href={face.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {card}
+              </a>
             </li>
           );
         })}
@@ -259,7 +255,7 @@ export default function WatchShowcase() {
           data.
         </p>
         <a href={bezelFaces.page} target="_blank" rel="noopener noreferrer">
-          See them all on Connect IQ
+          See every face on Connect IQ
           <ArrowUpRight size={16} />
         </a>
       </div>

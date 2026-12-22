@@ -58,8 +58,8 @@ for (const [from, to] of [
     y: Number(m[3]),
   }));
   assert.ok(
-    points.length >= 9 && points.length <= 29,
-    `expected 9..29 points, got ${points.length}`,
+    points.length >= 9 && points.length <= 31,
+    `expected 9..31 points, got ${points.length}`,
   );
   for (let i = 1; i < points.length; i++) {
     assert.ok(
@@ -73,6 +73,14 @@ for (const [from, to] of [
         Math.abs(points[i].x - points[i - 1].x) <= 500,
         'Date-line crossings start a new path',
       );
+    else {
+      assert.deepEqual(
+        [points[i - 1].x, points[i].x].sort((m, n) => m - n),
+        [0, 1000],
+        'A date-line crossing runs out to one map edge and in from the other',
+      );
+      assert.equal(points[i].y, points[i - 1].y, 'at the same latitude');
+    }
   }
 }
 assert.ok(

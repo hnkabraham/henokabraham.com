@@ -87,40 +87,6 @@ const worker = {
             : undefined,
       });
       if (api) return api;
-      const url = new URL(request.url);
-      const queryKeys = [...url.searchParams.keys()];
-      const isHtmlNav =
-        (request.method === 'GET' || request.method === 'HEAD') &&
-        !request.headers.has('RSC') &&
-        !request.headers.has('Next-Router-Prefetch') &&
-        !request.headers.has('Next-Router-State-Tree') &&
-        !request.headers.has('Cookie');
-      const isEligible =
-        isHtmlNav &&
-        url.pathname === '/' &&
-        (queryKeys.length === 0 ||
-          (queryKeys.length === 1 && queryKeys[0] === 'project'));
-      const edgeCache =
-        isEligible && typeof caches !== 'undefined'
-          ? (caches as CacheStorage & { default?: Cache }).default
-          : undefined;
-      let cacheKey: Request | undefined;
-      if (edgeCache) {
-        const cacheUrl = new URL(url.origin + url.pathname);
-        const project = url.searchParams.get('project');
-        if (project) cacheUrl.searchParams.set('project', project);
-        cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
-        const cached = await edgeCache.match(cacheKey);
-        if (cached) {
-          const hitHeaders = new Headers(cached.headers);
-          for (const [name, value] of PAGE_HEADERS) hitHeaders.set(name, value);
-          hitHeaders.set('X-Edge-Cache', 'HIT');
-          return new Response(request.method === 'HEAD' ? null : cached.body, {
-            status: cached.status,
-            headers: hitHeaders,
-          });
-        }
-      }
       const page = await handler.fetch(request, env, ctx);
       // HEAD must describe the same response GET would send, policy included.
       if (
@@ -131,19 +97,6 @@ const worker = {
       const hinted = new Response(page.body, page);
       hinted.headers.append('Link', EARLY_HINTS);
       for (const [name, value] of PAGE_HEADERS) hinted.headers.set(name, value);
-      if (
-        edgeCache &&
-        cacheKey &&
-        page.status === 200 &&
-        request.method === 'GET'
-      ) {
-        const toCache = hinted.clone();
-        toCache.headers.set('Vary', 'Accept-Encoding');
-        toCache.headers.set('Cache-Control', 'public, max-age=300');
-        toCache.headers.delete('X-Edge-Cache');
-        ctx.waitUntil(edgeCache.put(cacheKey, toCache));
-        hinted.headers.set('X-Edge-Cache', 'MISS');
-      }
       return hinted;
     } catch {
       console.error('edge_request_failed');

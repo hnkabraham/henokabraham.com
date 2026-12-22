@@ -151,7 +151,7 @@ export const flights: Flight[] = [
     story: `A free collection of ${bezelFaces.inWords} watch faces for the Garmin epix (Gen\u00a02), on the Connect IQ Store. Each can also show a two-factor code from one account you add yourself.`,
     stack: ['Monkey C', 'Connect IQ', 'TOTP'],
     url: bezelFaces.page,
-    linkLabel: `See all ${bezelFaces.inWords} on Connect IQ`,
+    linkLabel: 'See them on Connect IQ',
     image: {
       src: '/images/bezel-auth-modes.jpg',
       width: 690,
