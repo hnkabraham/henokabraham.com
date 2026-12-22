@@ -3,20 +3,7 @@ import { EmailMessage } from 'cloudflare:email';
 import { handleApi, type EdgeEnv } from './server/api';
 import { refreshLiveData } from './server/live';
 import { pruneMetrics } from './server/metrics';
-import { cloudSprite, skyHour, skyPhoto } from './lib/sky-hour';
-// The opening sky is useful for every visitor, including reduced motion.
-// It is the AVIF (57 KB against the 357 KB JPEG the stylesheet falls back
-// to); the type lets a browser without AVIF skip the hint. The near cloud
-// over it is the opening's largest paint, so it is hinted too rather than
-// found late in the stylesheet. Both are the ones for the hour in San
-// Francisco, as the page itself is marked (app/layout.tsx). Aircraft assets
-// are fetched by the scene once it decides to run.
-const earlyHints = () => {
-  const hour = skyHour();
-  return [skyPhoto(hour), cloudSprite(hour)]
-    .map((file) => `<${file}>; rel=preload; as=image; type=image/avif`)
-    .join(', ');
-};
+import { hintsForAnyHour } from './lib/early-hints';
 // Static assets take their headers from public/_headers; the document is
 // rendered here, so its transport and embedding policy is set here.
 const PAGE_HEADERS: [string, string][] = [
@@ -98,10 +85,12 @@ const worker = {
         !page.headers.get('content-type')?.includes('text/html')
       )
         return page;
-      const hinted = new Response(page.body, page);
-      hinted.headers.append('Link', earlyHints());
-      for (const [name, value] of PAGE_HEADERS) hinted.headers.set(name, value);
-      return hinted;
+      const sent = new Response(page.body, page);
+      const link = hintsForAnyHour(sent.headers.get('link') ?? '');
+      if (link) sent.headers.set('Link', link);
+      else sent.headers.delete('Link');
+      for (const [name, value] of PAGE_HEADERS) sent.headers.set(name, value);
+      return sent;
     } catch {
       console.error('edge_request_failed');
       return Response.json(

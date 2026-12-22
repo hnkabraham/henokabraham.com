@@ -1,5 +1,11 @@
 import type { Metadata } from 'next';
-import { SKY_COLORS, SKY_SCRIPT, skyHour } from '@/lib/sky-hour';
+import {
+  SKY_COLORS,
+  SKY_SCRIPT,
+  cloudSprite,
+  skyHour,
+  skyPhoto,
+} from '@/lib/sky-hour';
 import { VIEW_SCRIPT } from '@/lib/view-preference';
 import './globals.css';
 import './bay-departure.css';
@@ -70,9 +76,10 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const hour = skyHour();
   return (
     // The pre-paint scripts mark <html> before React hydrates it.
-    <html lang="en" data-hour={skyHour()} suppressHydrationWarning>
+    <html lang="en" data-hour={hour} suppressHydrationWarning>
       {/* The framework writes the standard name; iOS still reads this one. */}
       <meta name="apple-mobile-web-app-capable" content="yes" />
       <link
@@ -82,6 +89,20 @@ export default function RootLayout({
         type="font/woff2"
         crossOrigin="anonymous"
       />
+      {/* The opening's photograph and the near cloud over it, its largest
+          paint, rather than found late in the stylesheet. The type lets a
+          browser without AVIF skip them. lib/early-hints.ts keeps them out
+          of the hints Cloudflare replays to later visitors. */}
+      {[skyPhoto(hour), cloudSprite(hour)].map((file) => (
+        <link
+          key={file}
+          rel="preload"
+          href={file}
+          as="image"
+          type="image/avif"
+          fetchPriority="high"
+        />
+      ))}
       <body>
         {/* Simple view or the full journey, before anything paints. */}
         <script

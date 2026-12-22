@@ -76,9 +76,31 @@ const [layout, worker, css, journey] = await Promise.all(
     '../app/bay-departure.css',
   ].map(read),
 );
-assert.match(layout, /data-hour=\{skyHour\(\)\}/);
+assert.match(layout, /const hour = skyHour\(\);/);
+assert.match(layout, /data-hour=\{hour\}/);
 assert.match(layout, /themeColor: SKY_COLORS\[skyHour\(\)\]/);
-assert.match(worker, /skyPhoto\(hour\), cloudSprite\(hour\)/);
+assert.match(
+  layout,
+  /\[skyPhoto\(hour\), cloudSprite\(hour\)\]\.map[^]*?rel="preload"[^]*?type="image\/avif"/,
+  'The page preloads the sky for its hour, as AVIF with its type',
+);
+// Cloudflare replays the Link header to the next visitor, whatever the hour.
+assert.match(worker, /hintsForAnyHour\(sent\.headers\.get\('link'\) \?\? ''\)/);
+{
+  const { hintsForAnyHour } = await import(await load('../lib/early-hints.ts'));
+  const font =
+    '</fonts/a.woff2>; rel=preload; as="font"; crossorigin="anonymous"; type="font/woff2"';
+  const style = '</_next/static/css/a.css>; rel=preload; as="style"';
+  const sky =
+    '</images/cruise-sky.avif>; rel=preload; as="image"; type="image/avif"; fetchpriority="high"';
+  const bare = '</images/cloud-sprite.avif>; rel=preload; as=image';
+  assert.equal(
+    hintsForAnyHour([font, sky, style, bare].join(', ')),
+    `${font}, ${style}`,
+  );
+  assert.equal(hintsForAnyHour(sky), '');
+  assert.equal(hintsForAnyHour(''), '');
+}
 const size = async (file) =>
   (await fs.stat(new URL(`../public${file}`, import.meta.url))).size;
 for (const hour of ['day', 'dusk', 'night']) {

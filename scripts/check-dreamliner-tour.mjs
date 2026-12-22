@@ -773,10 +773,6 @@ assert.ok(
   !worker.includes('/tiles/'),
   'Early Hints must not preload old terrain',
 );
-assert.ok(
-  worker.includes('`<${file}>; rel=preload; as=image; type=image/avif`'),
-  'The sky for the hour, as AVIF with its type, is the early preload',
-);
 // The stylesheet falls back from AVIF to the original encodings.
 const stylesheet = await fs.readFile(
   new URL('../app/bay-departure.css', import.meta.url),

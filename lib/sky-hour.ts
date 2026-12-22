@@ -33,6 +33,6 @@ export const SKY_PARAM = 'sky';
 /**
  * Applies that choice before the first paint. The hour itself needs no
  * script: the page is rendered on every request, so the server marks <html>
- * with it (app/layout.tsx) and hints the right photograph (worker.ts).
+ * with it and preloads the right photograph (app/layout.tsx).
  */
 export const SKY_SCRIPT = `(()=>{const h=new URLSearchParams(location.search).get(${JSON.stringify(SKY_PARAM)});if(/^(day|dusk|night)$/.test(h))document.documentElement.dataset.hour=h})()`;
