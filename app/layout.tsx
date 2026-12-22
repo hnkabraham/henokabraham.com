@@ -77,7 +77,7 @@ export default function RootLayout({
       <meta name="apple-mobile-web-app-capable" content="yes" />
       <link
         rel="preload"
-        href="/fonts/google-sans-regular-7d5c767caf2d.woff2"
+        href="/fonts/google-sans-regular-latin-108693d12b2b.woff2"
         as="font"
         type="font/woff2"
         crossOrigin="anonymous"

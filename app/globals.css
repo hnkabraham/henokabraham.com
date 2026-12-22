@@ -3,19 +3,80 @@
 @import './shadcn-tailwind.css';
 @import './aviation-logbook.css';
 /* Local variable fonts; the italic face loads only when it is used. */
+/* Split by scripts/subset-fonts.py: the Latin file is preloaded, the rest
+   load only for text that needs them. */
 @font-face {
   font-family: 'Google Sans';
-  src: url('/fonts/google-sans-regular-7d5c767caf2d.woff2') format('woff2');
+  src: url('/fonts/google-sans-regular-ext-9a3808228e33.woff2') format('woff2');
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
+  unicode-range:
+    U+0100-0130, U+0132-0148, U+014A-0151, U+0154-017E, U+0181, U+0186, U+018A,
+    U+018F-0190, U+0192, U+0198-0199, U+01A0-01A1, U+01AF-01B0, U+01B3-01B4,
+    U+01CD-01CE, U+01FA-01FF, U+0218-021B, U+0237, U+02C7, U+02D8-02D9, U+02DB,
+    U+02DD, U+0300-0303, U+0306-0307, U+0309-030C, U+0312, U+031B, U+0323-0324,
+    U+0326-0328, U+032E, U+0331, U+034F, U+1E44-1E45, U+1E62-1E63, U+1E80-1E85,
+    U+1E9E, U+1EA0-1EF9, U+2070, U+2074-2079, U+2080-2089, U+20A3-20A4,
+    U+20A9-20AB, U+20AD-20AE, U+20B1, U+20B4, U+20B8-20BA, U+20BD-20BE, U+20C1,
+    U+2103, U+2109, U+2113-2114, U+2116-2117, U+211E, U+2120, U+2126, U+212E,
+    U+2153-2154, U+215B-215E, U+2160-216F, U+2180-2182, U+21C4, U+2202, U+2206,
+    U+220F, U+2211, U+221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+22C5,
+    U+22EF;
 }
 @font-face {
   font-family: 'Google Sans';
-  src: url('/fonts/google-sans-italic-078a2bc3eff3.woff2') format('woff2');
+  src: url('/fonts/google-sans-regular-latin-108693d12b2b.woff2')
+    format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+2000-2011, U+2013-2015, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202A-202E, U+2030-2033, U+2039-203A,
+    U+203C, U+2042-2044, U+2047-2049, U+204E, U+2051, U+2055, U+2066-2069,
+    U+20AC, U+2122, U+2190-2193, U+2196-2199, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans-italic-ext-7fd7baa3dece.woff2') format('woff2');
   font-weight: 400 700;
   font-style: italic;
   font-display: swap;
+  unicode-range:
+    U+0100-0130, U+0132-0148, U+014A-0151, U+0154-017E, U+0181, U+0186, U+018A,
+    U+018F-0190, U+0192, U+0198-0199, U+01A0-01A1, U+01AF-01B0, U+01B3-01B4,
+    U+01CD-01CE, U+01FA-01FF, U+0218-021B, U+0237, U+02C7, U+02D8-02D9, U+02DB,
+    U+02DD, U+0300-0303, U+0306-0307, U+0309-030C, U+0312, U+031B, U+0323-0324,
+    U+0326-0328, U+032E, U+0331, U+034F, U+1E44-1E45, U+1E62-1E63, U+1E80-1E85,
+    U+1E9E, U+1EA0-1EF9, U+2070, U+2074-2079, U+2080-2089, U+20A3-20A4,
+    U+20A9-20AB, U+20AD-20AE, U+20B1, U+20B4, U+20B8-20BA, U+20BD-20BE, U+20C1,
+    U+2103, U+2109, U+2113-2114, U+2116-2117, U+211E, U+2120, U+2126, U+212E,
+    U+2153-2154, U+215B-215E, U+2160-216F, U+2180-2182, U+21C4, U+2202, U+2206,
+    U+220F, U+2211, U+221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+22C5,
+    U+22EF;
+}
+@font-face {
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans-italic-latin-fdadff75d0f6.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+2000-2011, U+2013-2015, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202A-202E, U+2030-2033, U+2039-203A,
+    U+203C, U+2042-2044, U+2047-2049, U+204E, U+2051, U+2055, U+2066-2069,
+    U+20AC, U+2122, U+2190-2193, U+2196-2199, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans-italic-hello-9404fc03fc37.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+002E, U+0065, U+0068, U+006C, U+006F;
 }
 @custom-variant dark (&:is(.dark *));
 @theme inline {
