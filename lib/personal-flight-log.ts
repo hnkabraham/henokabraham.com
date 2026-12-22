@@ -70,8 +70,10 @@ export function routePath(flight: Pick<PersonalFlight, 'from' | 'to'>) {
   const norm = Math.hypot(...perpendicular);
   let previousX: number | null = null;
   const segments: string[] = [];
-  for (let i = 0; i <= 80; i++) {
-    const t = i / 80;
+  const steps = Math.max(8, Math.min(28, Math.ceil(omega * 16)));
+  const fmt = (n: number) => n.toFixed(1).replace(/\.0$/, '');
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
     const v =
       Math.abs(sin) < 0.000001
         ? a.map(
@@ -91,8 +93,8 @@ export function routePath(flight: Pick<PersonalFlight, 'from' | 'to'>) {
     const command =
       previousX === null || Math.abs(x - previousX) > 500 ? 'M' : 'L';
     // A tenth of a map unit is a tenth of a pixel at the native 1000 × 500;
-    // the 104 inline arcs were most of the document at two decimals.
-    segments.push(`${command}${x.toFixed(1)},${y.toFixed(1)}`);
+    // adaptive sampling keeps long arcs smooth while trimming ~100 KB of SVG.
+    segments.push(`${command}${fmt(x)},${fmt(y)}`);
     previousX = x;
   }
   return segments.join(' ');

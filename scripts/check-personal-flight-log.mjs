@@ -57,7 +57,10 @@ for (const [from, to] of [
     x: Number(m[2]),
     y: Number(m[3]),
   }));
-  assert.equal(points.length, 81);
+  assert.ok(
+    points.length >= 9 && points.length <= 29,
+    `expected 9..29 points, got ${points.length}`,
+  );
   for (let i = 1; i < points.length; i++) {
     assert.ok(
       points[i].x >= 0 &&
