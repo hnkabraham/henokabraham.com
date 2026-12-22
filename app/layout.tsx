@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { SKY_COLORS, SKY_SCRIPT, skyHour } from '@/lib/sky-hour';
 import { VIEW_SCRIPT } from '@/lib/view-preference';
 import './globals.css';
 import './bay-departure.css';
+import './sky-hours.css';
 import './airport-services.css';
 
 // The aircraft and its lighting are fetched by the scene itself once it has
@@ -11,18 +13,18 @@ const title = 'Henok Abraham — Personal Airspace';
 // Sampled from the opening sky under the header, so Android's toolbar
 // continues the sky rather than framing it. Safari ignores this value
 // entirely since iOS 26 and reads the page's own CSS instead; the strip it
-// reads is in `bay-departure.css`.
-const skyColor = '#6398cf';
+// reads is in `bay-departure.css`. The sky is San Francisco's at the moment
+// the page is asked for: every request renders it afresh.
 // Edge to edge on phones: the page extends under the notch and the home
 // indicator (the stylesheets keep controls inside the safe areas), and from
 // the Home Screen it opens without browser chrome behind a translucent
 // status bar.
-export const viewport = {
+export const generateViewport = () => ({
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: skyColor,
-};
+  themeColor: SKY_COLORS[skyHour()],
+});
 const summary =
   'iOS apps, flight tracking, connected hardware, and things worth building.';
 const card = {
@@ -69,8 +71,8 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // The pre-paint script marks <html> before React hydrates it.
-    <html lang="en" suppressHydrationWarning>
+    // The pre-paint scripts mark <html> before React hydrates it.
+    <html lang="en" data-hour={skyHour()} suppressHydrationWarning>
       {/* The framework writes the standard name; iOS still reads this one. */}
       <meta name="apple-mobile-web-app-capable" content="yes" />
       <link
@@ -82,7 +84,9 @@ export default function RootLayout({
       />
       <body>
         {/* Simple view or the full journey, before anything paints. */}
-        <script dangerouslySetInnerHTML={{ __html: VIEW_SCRIPT }} />
+        <script
+          dangerouslySetInnerHTML={{ __html: `${VIEW_SCRIPT};${SKY_SCRIPT}` }}
+        />
         {children}
       </body>
     </html>

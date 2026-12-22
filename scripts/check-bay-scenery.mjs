@@ -739,7 +739,7 @@ console.log(
       `Livery fragment carries ${needle}`,
     );
   assert.ok(
-    material.customProgramCacheKey().includes('livery-v7'),
+    material.customProgramCacheKey().includes('livery-v8'),
     'Livery patch keyed',
   );
   // Only the registration is lettered: no name, address or monogram.

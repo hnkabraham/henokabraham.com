@@ -5,6 +5,7 @@ import type {
   Mesh,
   Sprite,
   SpriteMaterial,
+  MeshStandardMaterial,
   Texture,
   WebGLRenderer,
 } from 'three';
@@ -38,11 +39,16 @@ import { createFlightTrack, type TrackSource } from '@/lib/dreamliner-track';
 import { recordFlightMetric } from '@/lib/flight-metrics';
 import { withTimeout } from '@/lib/abort';
 import { uploadAhead } from '@/lib/upload-ahead';
+import type { SkyHour } from '@/lib/sky-hour';
+import { TOUR_LIGHT, type TourLight } from '@/lib/tour-light';
+import { createRunningLights } from '@/lib/running-lights';
 
 type Props = {
   progress: RefObject<number>;
   reducedMotion: boolean;
   paused?: boolean;
+  /** The sky behind the aircraft, which it is lit to match. */
+  hour?: SkyHour;
   /** The caption's glyph mask, for the wing to pass through the words. */
   cut?: RefObject<TextCut | null>;
   onFrame?: (
@@ -66,9 +72,12 @@ type Props = {
 // water and a sun glint; the tour flies over a sunlit cloud deck. Below the
 // horizon, fade the water to the white cloud band at the horizon, so the
 // wing's underside and the belly catch cloud light as they would up there.
+// After sunset the same sky is dimmed and tinted first, by whether a ray goes
+// up, level or down to the deck.
 function fillCloudDeck(
   { data, width, height }: { data?: unknown; width?: number; height?: number },
   utils: typeof import('three').DataUtils,
+  tint?: TourLight['mirror']['tint'],
 ) {
   if (!(data instanceof Uint16Array || data instanceof Float32Array)) return;
   if (!width || !height) return;
@@ -79,6 +88,20 @@ function fillCloudDeck(
   };
   // Rows run top-down, from +90° at row 0 to −90° at the last.
   const elevation = (y: number) => (0.5 - (y + 0.5) / height) * Math.PI;
+  if (tint)
+    for (let y = 0; y < height; y++) {
+      const e = elevation(y);
+      const away = Math.min(1, Math.abs(e) / 0.5);
+      const end = e > 0 ? tint.above : tint.below;
+      for (let x = 0; x < width; x++)
+        for (let c = 0; c < 3; c++) {
+          const i = (y * width + x) * 4 + c;
+          write(
+            i,
+            read(i) * (tint.horizon[c] + (end[c] - tint.horizon[c]) * away),
+          );
+        }
+    }
   const band = [0, 0, 0];
   let n = 0;
   for (let y = 0; y < height; y++) {
@@ -106,6 +129,7 @@ export default function DreamlinerScene({
   progress,
   reducedMotion,
   paused = false,
+  hour = 'day',
   cut,
   onFrame,
   onStatus,
@@ -138,6 +162,7 @@ export default function DreamlinerScene({
       return;
     }
     status.current('loading');
+    const light = TOUR_LIGHT[hour];
     const controller = new AbortController();
     let disposed = false,
       frame = 0,
@@ -189,7 +214,7 @@ export default function DreamlinerScene({
       r.setClearColor(0x000000, 0);
       r.outputColorSpace = T.SRGBColorSpace;
       r.toneMapping = T.AgXToneMapping;
-      r.toneMappingExposure = 1.1;
+      r.toneMappingExposure = light.exposure;
       r.shadowMap.enabled = true;
       r.shadowMap.type = T.PCFShadowMap;
       element.appendChild(r.domElement);
@@ -211,9 +236,15 @@ export default function DreamlinerScene({
       const camera = new T.PerspectiveCamera(34, 1, 0.15, 1200);
       const aircraft = new T.Group();
       scene.add(aircraft);
-      scene.add(new T.HemisphereLight(0xcbe8ff, 0x7c8f9c, 1.15));
-      const sun = new T.DirectionalLight(0xfff4dc, 3.5);
-      const sunlightOffset = new T.Vector3(-45, 75, 50);
+      scene.add(
+        new T.HemisphereLight(
+          light.fill.sky,
+          light.fill.deck,
+          light.fill.intensity,
+        ),
+      );
+      const sun = new T.DirectionalLight(light.key.color, light.key.intensity);
+      const sunlightOffset = new T.Vector3(...light.key.from);
       sun.position.copy(sunlightOffset);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
@@ -282,7 +313,7 @@ export default function DreamlinerScene({
         .then((bytes) => {
           if (disposed) return;
           const data = new HDRLoader().parse(bytes);
-          fillCloudDeck(data, T.DataUtils);
+          fillCloudDeck(data, T.DataUtils, light.mirror.tint);
           const texture = new T.DataTexture(
             data.data,
             data.width,
@@ -298,7 +329,7 @@ export default function DreamlinerScene({
           const pmrem = new T.PMREMGenerator(r);
           const environment = pmrem.fromEquirectangular(texture);
           scene.environment = environment.texture;
-          scene.environmentIntensity = 1.25;
+          scene.environmentIntensity = light.mirror.intensity;
           texture.dispose();
           pmrem.dispose();
           cleanups.push(() => environment.dispose());
@@ -347,6 +378,8 @@ export default function DreamlinerScene({
       if (livery) textures.add(livery);
       const flex = { value: 0.45 };
       const heat = { value: 1 };
+      const lamps = { value: light.lamps };
+      let beaconLens: MeshStandardMaterial | undefined;
       // The caption's plane: the mask, where it sits in the framebuffer,
       // how far in front of the lens the text hangs, and whether it is on.
       const cutUniforms = {
@@ -402,11 +435,17 @@ export default function DreamlinerScene({
           addWingFlex(finish, flex);
           mesh.customDepthMaterial = wingDepth;
           if (livery && original.name === 'skin')
-            addLivery(finish, livery, [0, 4.6, 0]);
+            addLivery(finish, livery, [0, 4.6, 0], lamps);
         }
         if (original.name === 'beacon') {
           finish.emissive.set(0xff1705);
           finish.emissiveIntensity = 0.3;
+          beaconLens = finish;
+        }
+        // The flight deck's instruments, just enough to say someone is there.
+        if (original.name === 'glass' && light.lamps) {
+          finish.emissive.set(0xffb066);
+          finish.emissiveIntensity = 0.05 * light.lamps;
         }
         if (original.name === 'engine-interior') addEngineFinish(finish, heat);
         // Every opaque surface can pass through the caption's plane; the
@@ -449,7 +488,7 @@ export default function DreamlinerScene({
         metalness: 0.85,
         roughness: 0.45,
         emissive: 0xff5a10,
-        emissiveIntensity: 0.3,
+        emissiveIntensity: 0.3 * light.heat,
         side: T.DoubleSide,
       });
       addDepthCut(turbineMaterial, cutUniforms);
@@ -484,6 +523,11 @@ export default function DreamlinerScene({
         gltf.scene.add(glow);
         glows.push(glow);
       }
+      const running = light.lamps ? createRunningLights(T, halo) : undefined;
+      if (running) {
+        running.materials.forEach((material) => materials.add(material));
+        gltf.scene.add(...running.sprites);
+      }
       // The wake: condensation trails aft of both engines and the vortices
       // off the wingtips, laid into the air along the track the aircraft has
       // flown, so they stay where they formed as it climbs and turns away.
@@ -496,6 +540,9 @@ export default function DreamlinerScene({
         geometries.add(part.geometry);
         materials.add(part.material);
         part.uniforms.sun.value.copy(sunlightOffset).normalize();
+        part.uniforms.lit.value.set(light.trail.lit);
+        part.uniforms.shade.value.set(light.trail.shade);
+        part.uniforms.haze.value.set(light.trail.haze);
         scene.add(part.mesh);
       }
       textures.add(contrails.noise);
@@ -707,7 +754,14 @@ export default function DreamlinerScene({
           1.05 +
           Math.sin(elapsed * 31) * 0.07 +
           Math.sin(elapsed * 17.3) * 0.05;
-        turbineMaterial.emissiveIntensity = 0.3 * heat.value;
+        turbineMaterial.emissiveIntensity = 0.3 * heat.value * light.heat;
+        if (running) {
+          const away = camera.position.distanceTo(aircraft.position);
+          running.update(elapsed, flex.value, away, light.lamps);
+          if (beaconLens)
+            beaconLens.emissiveIntensity =
+              0.3 + 2.5 * running.sprites[5].material.opacity;
+        }
         aircraft.updateMatrixWorld();
         root(CONTRAIL_SOURCES, flex.value, nozzles);
         root(VORTEX_SOURCES, flex.value, tips);
@@ -727,7 +781,10 @@ export default function DreamlinerScene({
           glow.getWorldPosition(toGlow).sub(camera.position);
           const astern = -toGlow.x / (toGlow.length() || 1);
           (glow.material as SpriteMaterial).opacity =
-            Math.max(0, Math.min(1, (astern - 0.55) / 0.3)) * 0.1 * heat.value;
+            Math.max(0, Math.min(1, (astern - 0.55) / 0.3)) *
+            0.1 *
+            heat.value *
+            light.heat;
         }
         sun.target.position.copy(aircraft.position);
         sun.position.copy(aircraft.position).add(sunlightOffset);
@@ -878,7 +935,7 @@ export default function DreamlinerScene({
       controller.abort();
       release();
     };
-  }, [progress, reducedMotion, cut]);
+  }, [progress, reducedMotion, cut, hour]);
   return (
     <div
       className="bay-canvas dreamliner-canvas"

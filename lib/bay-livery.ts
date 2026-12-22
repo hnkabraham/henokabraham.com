@@ -219,20 +219,23 @@ const linear = (hex: string) =>
  * Paints the livery over the base skin in the model's own axes, after the
  * base map and skin detail have been applied. Text reads nose to tail on the
  * port side and tail to nose on the starboard side, as on a real airframe;
- * cabin windows stay dark through the paint.
+ * cabin windows stay dark through the paint. `lamps` (0 by day, to 1) lights
+ * the cabin behind them, and floodlights the fin.
  */
 export function addLivery(
   material: Material,
   texture: Texture,
   offset: [number, number, number] = [0, 0, 0],
+  lamps: { value: number } = { value: 0 },
 ) {
   const stripes = STRIPES.map(
     ({ color, offset: start, width }, i) => `
         float stripe${i} = liveryEdge(d - ${start.toFixed(3)} * taper, aa) * (1.0 - liveryEdge(d - ${(start + width).toFixed(3)} * taper, aa)) * body * lower;
         col = mix(col, ${linear(color)}, stripe${i} * painted);`,
   ).join('');
-  addShaderPatch(material, `livery-v7-${offset.join('-')}`, (shader) => {
+  addShaderPatch(material, `livery-v8-${offset.join('-')}`, (shader) => {
     shader.uniforms.liveryMap = { value: texture };
+    shader.uniforms.liveryLamps = lamps;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -249,6 +252,9 @@ export function addLivery(
         '#include <common>',
         `#include <common>
       uniform sampler2D liveryMap;
+      uniform float liveryLamps;
+      float liveryPane = 0.0;
+      float liveryFin = 0.0;
       varying vec3 vLiveryPoint;
       const vec3 LIV_ORANGE = ${linear(LIVERY_COLORS.orange)};
       const vec3 LIV_PLUM = ${linear(LIVERY_COLORS.plum)};
@@ -292,6 +298,9 @@ export function addLivery(
         float painted = mix(1.0, smoothstep(0.16, 0.42, dot(base, vec3(0.2126, 0.7152, 0.0722))), windows);
         float fin = step(19.0, p.x) * step(abs(p.z), 1.0) * step(-0.7, p.y);
         float stabiliser = step(26.0, p.x) * step(1.3, abs(p.z));
+        liveryPane = windows * (1.0 - painted) * step(-26.5, p.x) * step(p.x, 21.5) * step(1.9, abs(p.z));
+        // Lamps on the stabiliser wash up the fin and fade toward its top.
+        liveryFin = fin * smoothstep(-0.6, 0.8, p.y) * (1.0 - 0.75 * smoothstep(1.0, 8.5, p.y));
         float body = max(fuselage, fin) * (1.0 - stabiliser);
         // The stripes, measured perpendicular to the sweep; they widen
         // through the fin and fade out under the belly.
@@ -328,6 +337,20 @@ export function addLivery(
         if (registration > 0.0) art = liveryText(vec2(mix((15.5 - p.x) / 4.5, (p.x - 11.0) / 4.5, port), (p.y + 2.35) / 1.0), LIV_REGISTRATION);
         col = mix(col, art.rgb, art.a * painted);
         diffuseColor.rgb = col;
+      }`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+      if (liveryLamps > 0.0) {
+        // A frame's pitch apart; some shades are down, and no two seats are
+        // lit quite alike.
+        float seat = floor(vLiveryPoint.x / 0.62) + (vLiveryPoint.z > 0.0 ? 71.0 : 0.0);
+        float pick = fract(sin(seat * 12.9898) * 43758.5453);
+        vec3 lamp = mix(vec3(1.0, 0.66, 0.34), vec3(1.0, 0.86, 0.66), fract(pick * 7.0));
+        float shade = pick < 0.24 ? 0.05 : 0.5 + 0.5 * fract(pick * 13.0);
+        totalEmissiveRadiance += liveryLamps * (
+          lamp * liveryPane * shade * 1.5 + diffuseColor.rgb * vec3(1.0, 0.93, 0.82) * liveryFin * 0.55);
       }`,
       );
   });

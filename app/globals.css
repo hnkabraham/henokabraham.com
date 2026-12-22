@@ -197,7 +197,7 @@ main > section:not(#flight) :is(h2, h3),
   position: absolute;
   inset: 0 0 auto;
   z-index: 3;
-  color: #132e40;
+  color: var(--sky-ink, #132e40);
 }
 .brand {
   display: flex;
@@ -214,7 +214,7 @@ main > section:not(#flight) :is(h2, h3),
   letter-spacing: 0.17em;
   font-weight: 400;
   margin-top: 5px;
-  color: #162e3d;
+  color: var(--sky-ink, #162e3d);
 }
 .brand-symbol {
   display: grid;
@@ -246,10 +246,10 @@ main > section:not(#flight) :is(h2, h3),
   color: #6f7d84;
 }
 .terminal-header nav a span {
-  color: #1a3344;
+  color: var(--sky-ink, #1a3344);
 }
 .terminal-header nav a:hover {
-  color: #0b293c;
+  color: var(--sky-ink, #0b293c);
   text-decoration: underline;
   text-underline-offset: 5px;
 }
@@ -1032,10 +1032,12 @@ main > section:not(#flight) :is(h2, h3),
     /* This header always floats, transparent, over the sky photo behind
        it; a soft white halo (matching the journey's own text below it)
        keeps it legible at phone brightness/contrast. */
-    text-shadow:
+    text-shadow: var(
+      --sky-halo,
       0 0 1px #ffffffee,
       0 0 8px #ffffffd9,
-      0 1px 16px #ffffffa6;
+      0 1px 16px #ffffffa6
+    );
   }
   .terminal-header nav {
     gap: 20px;
@@ -1222,10 +1224,10 @@ main > section:not(#flight) :is(h2, h3),
   gap: 9px;
   font-size: 0.75rem;
   white-space: nowrap;
-  color: #162e3d;
+  color: var(--sky-ink, #162e3d);
 }
 .station-clock > span:last-child {
-  color: #192e3a;
+  color: var(--sky-ink, #192e3a);
   font-size: 0.75rem;
 }
 .station-clock time {
@@ -1251,10 +1253,10 @@ main > section:not(#flight) :is(h2, h3),
 }
 .terminal-header nav a {
   font-size: 0.875rem;
-  color: #132e40;
+  color: var(--sky-ink, #132e40);
 }
 .terminal-header nav a .nav-number {
-  color: #192e3a;
+  color: var(--sky-ink, #192e3a);
   font-family: var(--font-google-sans);
   font-size: 0.75rem;
 }

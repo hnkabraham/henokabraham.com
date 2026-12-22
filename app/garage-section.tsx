@@ -1,6 +1,6 @@
 'use client';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
-import { solarPosition } from '@/lib/sun-position';
+import { skyHour, type SkyHour } from '@/lib/sky-hour';
 import SceneBoundary from './scene-boundary';
 import './garage.css';
 
@@ -19,19 +19,15 @@ const PHONE = '(max-width: 800px)';
 const WIDE_SIZES = '100vw';
 
 // The live view is lit for the hour at the park, so the poster it fades
-// into is too: daylight, dusk (from 3° above the horizon until the sun is
-// 6° below) or night. The server renders daylight; the client swaps before
-// the lazy image is near the viewport.
-const POSTERS = {
+// into is too: daylight, dusk or night (lib/sky-hour.ts). The server
+// renders daylight; the client swaps before the lazy image is near the
+// viewport.
+const POSTERS: Record<SkyHour, { file: string; when: string }> = {
   day: { file: 'garage-park', when: '' },
   dusk: { file: 'garage-park-dusk', when: ' at dusk' },
   night: { file: 'garage-park-night', when: ' at night' },
 };
-type Poster = keyof typeof POSTERS;
-const posterNow = (): Poster => {
-  const { elevation } = solarPosition(Date.now());
-  return elevation > 3 ? 'day' : elevation > -6 ? 'dusk' : 'night';
-};
+const posterNow = () => skyHour();
 const noSubscription = () => () => {};
 
 export default function GarageSection({

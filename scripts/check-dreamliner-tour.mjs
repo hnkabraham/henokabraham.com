@@ -711,10 +711,8 @@ assert.ok(
   'Early Hints must not preload old terrain',
 );
 assert.ok(
-  worker.includes(
-    '</images/cruise-sky.avif>; rel=preload; as=image; type=image/avif',
-  ),
-  'The universal sky, as AVIF with its type, is the early preload',
+  worker.includes('`<${file}>; rel=preload; as=image; type=image/avif`'),
+  'The sky for the hour, as AVIF with its type, is the early preload',
 );
 // The stylesheet falls back from AVIF to the original encodings.
 const stylesheet = await fs.readFile(
@@ -833,7 +831,10 @@ for (const declaration of [
 ])
   assert.ok(portraitRule.includes(declaration), `Portrait sets ${declaration}`);
 // Safari 26 on iPhone tints its bars from the sticky frame's colour.
-assert.match(stylesheet, /\.bay-sticky \{[^}]*background-color: #6398cf/);
+assert.match(
+  stylesheet,
+  /\.bay-sticky \{[^}]*background-color: var\(--sky-top, #6398cf\)/,
+);
 for (const file of ['../app/scroll-departure.tsx', '../app/not-found.tsx'])
   assert.ok(
     (await fs.readFile(new URL(file, import.meta.url), 'utf8')).includes(

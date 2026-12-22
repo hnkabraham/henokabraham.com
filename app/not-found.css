@@ -6,8 +6,8 @@
   display: grid;
   place-items: center;
   padding: 7rem 6% 4rem;
-  color: #162d3d;
-  background: #82b9df;
+  color: var(--sky-ink, #162d3d);
+  background: var(--sky-top, #82b9df);
 }
 .diverted-card {
   position: relative;
@@ -16,7 +16,7 @@
 .diverted-eyebrow {
   font-size: 0.75rem;
   letter-spacing: 0.18em;
-  color: #162e3f;
+  color: var(--sky-ink, #162e3f);
   margin: 0 0 18px;
 }
 .diverted h1 {
@@ -25,16 +25,14 @@
   font-weight: 430;
   letter-spacing: -0.065em;
   margin: 0 0 22px;
-  text-shadow:
-    0 0 2px #ffffffe6,
-    0 2px 34px #ffffff99;
+  text-shadow: var(--sky-halo-wide, 0 0 2px #ffffffe6, 0 2px 34px #ffffff99);
 }
 .diverted p:not(.diverted-eyebrow) {
   font-size: 1.125rem;
   line-height: 1.55;
   max-width: 34rem;
   margin: 0 0 30px;
-  color: #162e3f;
+  color: var(--sky-ink, #162e3f);
 }
 .diverted nav {
   display: flex;

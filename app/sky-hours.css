@@ -1,0 +1,151 @@
+/* The opening after sunset. The server marks <html> with San Francisco's hour
+   (lib/sky-hour.ts); by day no rule here applies and the journey's own
+   stylesheet stands. What lies directly on the sky takes its colour from
+   these variables there, with the daylight colour as the fallback.
+   The pictures are the daylight ones relit (scripts/make-sky-hours.py), so
+   nothing changes place. */
+html:is([data-hour='dusk'], [data-hour='night']) {
+  /* Light ink on a dark sky, with a dark halo where the clouds are pale. */
+  --sky-ink: #f3f6fc;
+  --sky-ink-hover: #ffb48c;
+  --sky-line: #dbe6f380;
+  --sky-halo: 0 0 1px #060b1ce6, 0 0 9px #060b1cb3, 0 1px 18px #060b1c99;
+  --sky-halo-wide: 0 0 3px #060b1c99, 0 2px 30px #060b1c8c;
+  /* The chapter bar and the cards: dark glass rather than white. */
+  --chip: #131d38eb;
+  --chip-line: #ffffff24;
+  --chip-ink: #dde6f4;
+  --chip-hover: #24325a;
+  --chip-current: #f3f6fc;
+  --chip-current-ink: #14203c;
+}
+/* The wash under the captions, and one under the controls along the bottom:
+   small type needs 4.5:1 over the palest cloud that drifts behind it. */
+html:is([data-hour='dusk'], [data-hour='night'])
+  .dreamliner-journey
+  .bay-scrim::before,
+html:is([data-hour='dusk'], [data-hour='night'])
+  .dreamliner-journey
+  .bay-scrim::after {
+  background:
+    linear-gradient(90deg, var(--sky-wash), transparent 48%),
+    linear-gradient(0deg, var(--sky-floor), transparent 24%);
+}
+/* By day this row's dark ink needs no halo; light ink does, where the near
+   cloud drifts behind it. The icons take the same one as a filter. */
+html:is([data-hour='dusk'], [data-hour='night'])
+  .bay-bottom
+  :is(.mono, .bay-view-toggle[aria-pressed='false']) {
+  text-shadow: var(--sky-halo);
+}
+html:is([data-hour='dusk'], [data-hour='night']) .bay-utilities button svg {
+  filter: drop-shadow(0 0 3px #060b1ccc);
+}
+/* The 404 page sets its card in the middle of the photograph, over the
+   brightest of the sunset: a wash of its own, under the card. */
+html[data-hour='dusk'] .diverted-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -40vh -60vw;
+  background: radial-gradient(closest-side, var(--sky-card) 45%, transparent);
+  pointer-events: none;
+}
+html[data-hour='dusk'] .diverted-card {
+  isolation: isolate;
+}
+html[data-hour='dusk'] {
+  --sky-field: #46466d;
+  --sky-top: #2a3c66;
+  --sky-bar-top: #2a3c66;
+  --sky-bar-bottom: #4d4968;
+  --sky-wash: #1a244799;
+  --sky-floor: #141c3ad9;
+  --sky-card: #1a244780;
+}
+html[data-hour='night'] {
+  --sky-field: #0f1a33;
+  --sky-top: #081022;
+  --sky-bar-top: #081022;
+  --sky-bar-bottom: #18223c;
+  --sky-wash: #060c1e4d;
+  --sky-floor: #060c1e66;
+}
+html:is([data-hour='dusk'], [data-hour='night'])
+  :is(.terminal-header, #flight, .diverted)
+  :is(a, button, [tabindex]):focus-visible {
+  outline-color: #fff;
+  box-shadow: 0 0 0 2px #14203c;
+}
+
+html[data-hour='dusk'] .bay-opening-sky {
+  background-color: var(--sky-field);
+}
+html[data-hour='dusk'] .bay-poster {
+  background-image: url('/images/cruise-sky-dusk.jpg');
+  background-image:
+    image-set(
+      url('/images/cruise-sky-dusk.avif') type('image/avif'),
+      url('/images/cruise-sky-dusk.jpg') type('image/jpeg')
+    ),
+    url('data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAQBACdASoYAA4APtFWpEuoJKOhsAgBABoJYgCdGvNAWZpu2n0fRQVuwAD+2kzINNCpO+adAkoX8rVYEcD1z+eGMA59RjlcPjq0kVzBdk8BjXGY6GhSYb16SaELHIlBdLNKuNV6+3YmcNl9ZZDaX3oM7sH4e4hgDHyMAA==');
+}
+html[data-hour='dusk'] .bay-landmark {
+  background-image: url('/images/golden-gate-dusk.png');
+  background-image: image-set(
+    url('/images/golden-gate-dusk.avif') type('image/avif'),
+    url('/images/golden-gate-dusk.png') type('image/png')
+  );
+}
+html[data-hour='dusk'] .bay-opening-cloud {
+  background-image: url('/images/cloud-sprite-dusk.png');
+  background-image: image-set(
+    url('/images/cloud-sprite-dusk.avif') type('image/avif'),
+    url('/images/cloud-sprite-dusk.png') type('image/png')
+  );
+}
+@media (max-width: 800px) {
+  html[data-hour='dusk'] .bay-landmark {
+    background-image: url('/images/golden-gate-portrait-dusk.png');
+    background-image: image-set(
+      url('/images/golden-gate-portrait-dusk.avif') type('image/avif'),
+      url('/images/golden-gate-portrait-dusk.png') type('image/png')
+    );
+  }
+}
+
+html[data-hour='night'] .bay-opening-sky {
+  background-color: var(--sky-field);
+}
+html[data-hour='night'] .bay-poster {
+  background-image: url('/images/cruise-sky-night.jpg');
+  background-image:
+    image-set(
+      url('/images/cruise-sky-night.avif') type('image/avif'),
+      url('/images/cruise-sky-night.jpg') type('image/jpeg')
+    ),
+    url('data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADQAwCdASoYAA4APtFUo0uoJKMhsAgBABoJZQCdACHXYQMoDvg7wAAA/vQkGTbTSQ1VyUTna1VHY9wEMOa9ZjRBuPK7Lx/QkV03+78ZTWGqM1bVcTp6Sr4IAAA=');
+}
+html[data-hour='night'] .bay-landmark {
+  background-image: url('/images/golden-gate-night.png');
+  background-image: image-set(
+    url('/images/golden-gate-night.avif') type('image/avif'),
+    url('/images/golden-gate-night.png') type('image/png')
+  );
+}
+html[data-hour='night'] .bay-opening-cloud {
+  background-image: url('/images/cloud-sprite-night.png');
+  background-image: image-set(
+    url('/images/cloud-sprite-night.avif') type('image/avif'),
+    url('/images/cloud-sprite-night.png') type('image/png')
+  );
+}
+@media (max-width: 800px) {
+  html[data-hour='night'] .bay-landmark {
+    background-image: url('/images/golden-gate-portrait-night.png');
+    background-image: image-set(
+      url('/images/golden-gate-portrait-night.avif') type('image/avif'),
+      url('/images/golden-gate-portrait-night.png') type('image/png')
+    );
+  }
+}

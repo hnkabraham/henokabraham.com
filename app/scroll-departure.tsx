@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/dialog';
 import type { BayPhase } from '@/lib/bay-flight';
 import SceneBoundary from './scene-boundary';
+import { useSkyHour } from './use-sky-hour';
 // The renderer, its shader helpers and their slice of three.js arrive in a
 // chunk of their own, fetched only once a motion visit mounts the scene.
 const DreamlinerScene = lazy(() => import('./dreamliner-scene'));
@@ -219,6 +220,7 @@ export default function ScrollDeparture({
   onProject: (id: string) => void;
   paused?: boolean;
 }) {
+  const hour = useSkyHour();
   const root = useRef<HTMLElement>(null);
   const story = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
@@ -472,6 +474,7 @@ export default function ScrollDeparture({
                 progress={progress}
                 reducedMotion={reducedMotion}
                 paused={paused}
+                hour={hour}
                 onFrame={(value, front, width, height, tail) => {
                   const next = tourPhase(value, width / height);
                   if (renderedPhase.current !== next) {

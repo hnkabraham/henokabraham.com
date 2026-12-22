@@ -86,6 +86,10 @@ const imports = {
   ),
   '@/lib/flight-metrics': uri('export const recordFlightMetric=()=>{};'),
   '@/lib/upload-ahead': await pure('../lib/upload-ahead.ts'),
+  '@/lib/tour-light': await pure('../lib/tour-light.ts'),
+  '@/lib/running-lights': await pure('../lib/running-lights.ts', {
+    './dreamliner-engine': engine,
+  }),
 };
 imports['@/lib/wing-sweep'] = await pure('../lib/wing-sweep.ts', {
   three: import.meta.resolve('three'),
@@ -319,6 +323,8 @@ try {
     Scene({
       progress: { current: 0.4 },
       reducedMotion: false,
+      // By night the aircraft's own lamps are built, and freed, as well.
+      hour: 'night',
       onStatus: (s) => statuses.push(s),
       ...(remountable ? { onLost: () => losses++ } : {}),
     });
