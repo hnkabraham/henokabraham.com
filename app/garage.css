@@ -44,6 +44,12 @@
   width: 100%;
   height: 100%;
 }
+/* Leaf edges are drawn part transparent (alphaToCoverage), and the canvas adds
+   whatever is behind it through them: over the light page, pale specks on the
+   trees after dark. Black adds nothing. */
+.garage-viewer-frame[data-status='ready'] .garage-canvas canvas {
+  background: #000;
+}
 /* The scene reports readiness once its first frame is compiled; the poster
    crossfades out rather than popping, and pointer events wait for it too so
    an OrbitControls drag never starts against the still-loading canvas. */

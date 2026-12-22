@@ -188,6 +188,13 @@ for (const pattern of [
     `the Garage viewer keeps its lifecycle-safety pattern: ${pattern}`,
   );
 
+// Leaf edges are part transparent in the canvas, so what is behind it shows
+// through them: black, or the light page puts pale specks on the trees at
+// night. Only once the scene is ready, so it never covers for the poster.
+assert.match(
+  await fs.readFile(new URL('../app/garage.css', import.meta.url), 'utf8'),
+  /\.garage-viewer-frame\[data-status='ready'\] \.garage-canvas canvas \{\s*background: #000;/,
+);
 console.log(
   `Passed: garage GLB (${bytes.length.toLocaleString()} bytes, ${metadata.materials.length} materials, Draco-compressed), the park scene (${park.desktop.toLocaleString()} bytes desktop, ${park.phone.toLocaleString()} phone, with the largest of its ${GARAGE_BACKDROPS.length} backdrops), licence notices in the GLBs, the credits page and the section, and the viewer's lifecycle-safety patterns are all present.`,
 );
