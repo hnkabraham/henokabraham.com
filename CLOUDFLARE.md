@@ -828,4 +828,20 @@ Production version `2db1faae-5359-471c-bbe1-4f4bc07f81ed`, deployed 2026-12-08 a
 
 - The home page has a full Content-Security-Policy instead of only `frame-ancestors`, and HSTS covers subdomains. `/credits/*` has the same, and is cached for an hour.
 - Route arcs are sampled by their length and drop a trailing `.0`, so the 104 of them take 14 KB of the page instead of 108 KB (4.4 KB instead of 32 KB gzipped).
-- The home page was cached at the edge for five minutes. Measured on 2026-12-21 over 20 requests each, a cached page took a median 40 ms to its first byte and a rendered one 31 ms. The cache key didn't name the build either, so a page cached before a deploy could have pointed at files the deploy removed. The next commit takes the cache out; it is still live until the next deploy.
+- The home page was cached at the edge for five minutes. Measured on 2026-12-21 over 20 requests each, a cached page took a median 40 ms to its first byte and a rendered one 31 ms. The cache key didn't name the build either, so a page cached before a deploy could have pointed at files the deploy removed. The next commit takes the cache out, and went live with the deploy below.
+
+## Real sky, headlights and flight log replay of 2026-12-21
+
+Source `5efed75`. Production version `786b48b3-ae91-4fdc-a8f2-083f08b22d99`, deployed 2026-12-21 at 11:25 pm Pacific; the bindings and the 15-minute schedule are unchanged. The upload was 47 files, with 268 already in place.
+
+- The opening and the 404 page follow the sun over San Francisco (day, dusk or night), and the 787 is lit to match. `?sky=day`, `?sky=dusk` or `?sky=night` previews an hour.
+- The GT350's headlights, markers and taillights come on around sunset.
+- The flight log has a Replay button. Pacific routes run to both edges of the map, and all three watch faces link to Connect IQ.
+- The five-minute edge cache of the home page is gone; the document is rendered on every request.
+
+On the live site, all 38 files under `/_next/static/` and the 32 dusk and night pictures return the same SHA-256 as the build. Chromium, Firefox and WebKit (at phone size) each loaded the night sky, reached a ready tour and ran and stopped the replay, with no page errors or failed requests.
+
+Two things seen while checking:
+
+- Cloudflare replays the Early Hints of the last response it saw. The first request after this deploy was hinted the daytime sky and the previous stylesheet; the second was right. The same can happen to the first visitor at each Cloudflare location after the hour changes, who then also fetches the old sky (about 97 KB). The page itself is always right.
+- After dark, leaves in the Garage show pale specks. `alphaToCoverage` leaves their edges partly transparent in the canvas, and the light page behind adds through. It dates from `001b00b` (2026-10-11), not this deploy. A black background on the canvas clears it.
