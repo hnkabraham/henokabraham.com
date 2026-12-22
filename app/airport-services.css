@@ -25,12 +25,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.board-feed-status {
-  margin: 0.9rem 0 0;
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: #526975;
-}
 .contact-main {
   align-items: start;
   gap: 3rem;
@@ -138,10 +132,6 @@
   padding: 0.3rem 0;
   font-size: 0.875rem;
   color: #173443;
-}
-.privacy-note {
-  font-size: 0.8rem;
-  line-height: 1.8;
 }
 @media (max-width: 1150px) {
   .contact-main {

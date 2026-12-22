@@ -113,16 +113,6 @@
   color: var(--sky-ink, #2f4d61);
   margin: 0;
 }
-.bay-explore {
-  display: inline-flex;
-  gap: 18px;
-  align-items: center;
-  margin-top: 27px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--sky-line, #58718377);
-  pointer-events: auto;
-  font-size: 1rem;
-}
 .bay-journey:not([data-phase='preflight']) .bay-story {
   top: auto;
   bottom: 18%;
@@ -1051,9 +1041,6 @@ html:not([data-simple-view='true'])
   }
   .dreamliner-journey .bay-chapters button span:first-child {
     display: none;
-  }
-  .dreamliner-journey .bay-explore {
-    margin-top: 13px;
   }
 }
 @media (max-height: 560px) and (min-width: 801px) {
