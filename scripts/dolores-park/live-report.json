@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-12T06:53:56.597Z",
+  "date": "2026-12-22T06:47:48.736Z",
   "variants": {
     "desktop-day": {
       "startupFrame": {
@@ -23,7 +23,8 @@
           "intensity": 5.5
         },
         "exposure": 1.15,
-        "lamps": 0
+        "lamps": 0,
+        "headlights": 0
       },
       "triangles": 803572,
       "drawCalls": 60,
@@ -331,10 +332,10 @@
       "glbBytes": 4518504,
       "backdropBytes": 663500,
       "downloadBytes": 5182004,
-      "loadTimeMs": 484,
+      "loadTimeMs": 587.9000000059605,
       "shadowMap": 2048,
       "patchedMaterials": 7,
-      "frameTimeMs": 2.800000011920929,
+      "frameTimeMs": 4.4000000059604645,
       "pixelRatio": 2,
       "viewport": [
         950,
@@ -456,7 +457,7 @@
     },
     "desktop-night": {
       "startupFrame": {
-        "triangles": 2084308,
+        "triangles": 2083612,
         "drawCalls": 112
       },
       "phone": false,
@@ -476,9 +477,10 @@
           "intensity": 0
         },
         "exposure": 2.9,
-        "lamps": 1
+        "lamps": 1,
+        "headlights": 1
       },
-      "triangles": 804276,
+      "triangles": 803580,
       "drawCalls": 61,
       "textures": {
         "count": 49,
@@ -784,10 +786,10 @@
       "glbBytes": 4518504,
       "backdropBytes": 461902,
       "downloadBytes": 4980406,
-      "loadTimeMs": 469.5,
+      "loadTimeMs": 504.90000000596046,
       "shadowMap": 2048,
       "patchedMaterials": 7,
-      "frameTimeMs": 3.199999988079071,
+      "frameTimeMs": 4,
       "pixelRatio": 2,
       "viewport": [
         950,
@@ -890,7 +892,7 @@
       "gpuFrameTimeMs": null,
       "benchmarkFrames": 120,
       "orbitMaxDrawCalls": 63,
-      "orbitMaxTriangles": 800676,
+      "orbitMaxTriangles": 799980,
       "benchmarkMethod": "CPU submit + synchronous 1-pixel readback (completed GPU), 24 warmup frames, 120 orbit frames",
       "gpu": {
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)",
@@ -929,7 +931,8 @@
           "intensity": 5.5
         },
         "exposure": 1.15,
-        "lamps": 0
+        "lamps": 0,
+        "headlights": 0
       },
       "triangles": 392653,
       "drawCalls": 57,
@@ -1237,10 +1240,10 @@
       "glbBytes": 2779252,
       "backdropBytes": 197740,
       "downloadBytes": 2976992,
-      "loadTimeMs": 408.40000000596046,
+      "loadTimeMs": 407.59999999403954,
       "shadowMap": 1024,
       "patchedMaterials": 7,
-      "frameTimeMs": 2.699999988079071,
+      "frameTimeMs": 2.800000011920929,
       "pixelRatio": 2,
       "viewport": [
         390,
@@ -1362,7 +1365,7 @@
     },
     "phone-night": {
       "startupFrame": {
-        "triangles": 1230280,
+        "triangles": 1229584,
         "drawCalls": 106
       },
       "phone": true,
@@ -1382,9 +1385,10 @@
           "intensity": 0
         },
         "exposure": 2.9,
-        "lamps": 1
+        "lamps": 1,
+        "headlights": 1
       },
-      "triangles": 393357,
+      "triangles": 392661,
       "drawCalls": 58,
       "textures": {
         "count": 49,
@@ -1690,10 +1694,10 @@
       "glbBytes": 2779252,
       "backdropBytes": 144022,
       "downloadBytes": 2923274,
-      "loadTimeMs": 398.2999999821186,
+      "loadTimeMs": 452.2000000178814,
       "shadowMap": 1024,
       "patchedMaterials": 7,
-      "frameTimeMs": 2.0999999940395355,
+      "frameTimeMs": 3.5,
       "pixelRatio": 2,
       "viewport": [
         390,
@@ -1796,7 +1800,7 @@
       "gpuFrameTimeMs": null,
       "benchmarkFrames": 120,
       "orbitMaxDrawCalls": 60,
-      "orbitMaxTriangles": 491059,
+      "orbitMaxTriangles": 490363,
       "benchmarkMethod": "CPU submit + synchronous 1-pixel readback (completed GPU), 24 warmup frames, 120 orbit frames",
       "gpu": {
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)",
