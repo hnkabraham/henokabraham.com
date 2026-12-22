@@ -46,11 +46,12 @@
 }
 /* Leaf edges are drawn part transparent (alphaToCoverage), and the canvas adds
    whatever is behind it through them: over the light page, pale specks on the
-   trees after dark. Black adds nothing. It stops 2px short of the edges, where
-   a canvas that ends between two pixels would show it as a hairline. */
+   trees after dark. Black adds nothing. It stops 2px short of the top and
+   bottom, where a canvas that ends between two pixels would show it as a
+   hairline; the sides are the screen's own. */
 .garage-viewer-frame[data-status='ready'] .garage-canvas canvas {
-  background: linear-gradient(#000, #000) center / calc(100% - 4px)
-    calc(100% - 4px) no-repeat;
+  background: linear-gradient(#000, #000) center / 100% calc(100% - 4px)
+    no-repeat;
 }
 /* The scene reports readiness once its first frame is compiled; the poster
    crossfades out rather than popping, and pointer events wait for it too so
