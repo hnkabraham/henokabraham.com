@@ -1213,8 +1213,8 @@ html[data-simple-view='true'] .dreamliner-journey,
 .tour-mockup-video {
   position: absolute;
   overflow: hidden;
-  -webkit-mask-image: url('/images/downshift-mockup-video-mask.png');
-  mask-image: url('/images/downshift-mockup-video-mask.png');
+  -webkit-mask-image: url('/images/downshift-mockup-video-mask.webp');
+  mask-image: url('/images/downshift-mockup-video-mask.webp');
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;

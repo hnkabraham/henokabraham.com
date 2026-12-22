@@ -215,8 +215,9 @@ def main():
         fx0, fx1 = fxs.min(), fxs.max()
         fy0, fy1 = fys.min(), fys.max()
         flat_mask = flat.crop((fx0, fy0, fx1 + 1, fy1 + 1))
-        mask_path = out_dir / f"{args.out}-video-mask.png"
-        flat_mask.save(mask_path, optimize=True)
+        mask_path = out_dir / f"{args.out}-video-mask.webp"
+        # Lossless: only the alpha is used, and it must match the screen exactly.
+        flat_mask.save(mask_path, lossless=True, quality=100, method=6)
 
         # cx, cy are in the *pre-crop* canvas; convert to the final
         # cropped+scaled image's own percentage coordinates. Use the flat
