@@ -209,23 +209,13 @@ export function boardingCode(text: string): boolean[][] {
           run = 1;
         }
       }
-      const padded = [
-        false,
-        false,
-        false,
-        false,
-        ...line,
-        false,
-        false,
-        false,
-        false,
-      ];
-      for (let i = 0; i + 11 <= padded.length; i++) {
-        const window = padded
-          .slice(i, i + 11)
-          .map(Number)
-          .join('');
-        if (window === '10111010000' || window === '00001011101') score += 40;
+      // The last eleven modules as one number, sliding along the line and the
+      // four light ones the quiet zone puts at either end.
+      let window = 0;
+      for (let i = 0; i < size + 8; i++) {
+        window = ((window << 1) | (line[i - 4] ? 1 : 0)) & 0x7ff;
+        if (i >= 10 && (window === 0b10111010000 || window === 0b00001011101))
+          score += 40;
       }
     }
     for (let y = 0; y + 1 < size; y++)

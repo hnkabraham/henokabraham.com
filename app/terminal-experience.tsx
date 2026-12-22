@@ -35,13 +35,17 @@ import {
 import { recordFlightMetric } from '@/lib/flight-metrics';
 import { NoteButton, useDialogPreload, useDialogs } from './use-dialogs';
 
-// Each pass's code, made once: the same on the server and in the browser.
-const boardingCodes = Object.fromEntries(
-  flights.map((item) => [
-    item.id,
-    boardingCodePath(boardingCode(boardingLink(item.id))),
-  ]),
-);
+// Each pass's code, made when the pass is first shown: the same on the server
+// and in the browser.
+const boardingCodes = new Map<string, string>();
+const passCode = (id: string) => {
+  let path = boardingCodes.get(id);
+  if (path === undefined) {
+    path = boardingCodePath(boardingCode(boardingLink(id)));
+    boardingCodes.set(id, path);
+  }
+  return path;
+};
 
 /** A stub field's characters, each turning over like a split-flap display
  * when the pass changes; read as one word. The fields are codes and gates,
@@ -532,7 +536,7 @@ export default function TerminalExperience({
                   shapeRendering="crispEdges"
                 >
                   <title>{boardingLink(flight.id)}</title>
-                  <path d={boardingCodes[flight.id]} />
+                  <path d={passCode(flight.id)} />
                 </svg>
               </div>
             </section>
