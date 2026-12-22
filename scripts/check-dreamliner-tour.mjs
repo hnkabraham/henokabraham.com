@@ -922,9 +922,40 @@ for (const line of [
   "if (d.fullscreenEnabled || d.webkitFullscreenEnabled) return 'fullscreen';",
   "return /iPhone|iPod/.test(navigator.userAgent) ? 'install' : 'none';",
   "{immersiveMode === 'install' && (",
-  '<strong>Add to Home Screen</strong>',
+  'note="ImmersiveNote"',
 ])
   assert.ok(departure.includes(line), `The Immersive control handles: ${line}`);
+const dialogs = await fs.readFile(
+  new URL('../app/dialogs.tsx', import.meta.url),
+  'utf8',
+);
+assert.ok(
+  dialogs.includes('<strong>Add to Home Screen</strong>'),
+  'The Home Screen card says how',
+);
+// The dialog library, and the watch faces' code, stay out of the page's own
+// script: only a type import, or import(), may name them.
+for (const file of [
+  'terminal-experience',
+  'scroll-departure',
+  'use-dialogs',
+  'watch-showcase',
+  'garage-section',
+  'aviation-logbook',
+]) {
+  const source = await fs.readFile(
+    new URL(`../app/${file}.tsx`, import.meta.url),
+    'utf8',
+  );
+  for (const [statement, from] of source.matchAll(
+    /^import [^;]*? from '([^']+)';/gms,
+  ))
+    assert.ok(
+      statement.startsWith('import type') ||
+        !/components\/ui|\/dialogs$|lib\/watch-face/.test(from),
+      `${file}.tsx leaves ${from} to load later`,
+    );
+}
 console.log(
   `Passed: phone aircraft ${phoneBytes.length.toLocaleString()} bytes with the desktop mesh; AVIF sky and cloud with fallbacks; Golden Gate landmark ${landmark[0].toLocaleString()} bytes.`,
 );

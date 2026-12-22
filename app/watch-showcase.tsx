@@ -1,35 +1,39 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { drawFace, type FaceId } from '@/lib/watch-faces';
-import {
-  LABEL_FONT,
-  LABEL_REGULAR_FONT,
-  NUMERAL_FONT,
-  type Frame,
-} from '@/lib/watch-face-dc';
+import type { FaceId } from '@/lib/watch-faces';
+import type { Frame } from '@/lib/watch-face-dc';
 import { bezelFaces, watchFaces } from './watch-face-data';
 import './watch-showcase.css';
 
-// The faces' three fonts, made by scripts/prepare-watch-fonts.py.
-const FONTS: [string, string][] = [
-  [NUMERAL_FONT, '/fonts/watch-numerals-35784483a52b.woff2'],
-  [LABEL_FONT, '/fonts/watch-labels-d55c1c94348a.woff2'],
-  [LABEL_REGULAR_FONT, '/fonts/watch-labels-regular-f8049ec0731f.woff2'],
+// The faces' three fonts, made by scripts/prepare-watch-fonts.py. The names
+// are the ones lib/watch-face-dc.ts draws with, which is not loaded yet.
+type Fonts = typeof import('@/lib/watch-face-dc');
+const FONTS: [
+  Fonts['NUMERAL_FONT' | 'LABEL_FONT' | 'LABEL_REGULAR_FONT'],
+  string,
+][] = [
+  ['Bezel Numerals', '/fonts/watch-numerals-35784483a52b.woff2'],
+  ['Bezel Labels', '/fonts/watch-labels-d55c1c94348a.woff2'],
+  ['Bezel Labels Regular', '/fonts/watch-labels-regular-f8049ec0731f.woff2'],
 ];
 
-let fonts: Promise<void> | null = null;
-// Fetched once, the first time the section nears.
-function loadFonts() {
-  fonts ??= (async () => {
-    await Promise.all(
-      FONTS.map(async ([family, url]) => {
+type DrawFace = (typeof import('@/lib/watch-faces'))['drawFace'];
+let faces: Promise<DrawFace> | null = null;
+// The port of the faces and its fonts, fetched once, the first time the
+// section nears.
+function loadFaces() {
+  faces ??= (async () => {
+    const [{ drawFace }] = await Promise.all([
+      import('@/lib/watch-faces'),
+      ...FONTS.map(async ([family, url]) => {
         const face = new FontFace(family, `url(${url}) format('woff2')`);
         document.fonts.add(await face.load());
       }),
-    );
+    ]);
+    return drawFace;
   })();
-  return fonts;
+  return faces;
 }
 
 // A watch set to the visitor's clock: their time, date and 12- or 24-hour
@@ -73,13 +77,13 @@ export default function WatchShowcase() {
       ...list.querySelectorAll<HTMLCanvasElement>('canvas[data-face]'),
     ];
     const visible = new Set<HTMLCanvasElement>();
-    let ready = false;
+    let drawFace: DrawFace | null = null;
     let timer = 0;
     let frameRequest = 0;
     let stopped = false;
 
     const draw = (canvas: HTMLCanvasElement, time: number) => {
-      if (!ready) return;
+      if (!drawFace) return;
       const size = canvas.clientWidth;
       if (!size) return;
       const pixels = Math.round(size * Math.min(window.devicePixelRatio, 3));
@@ -99,7 +103,7 @@ export default function WatchShowcase() {
     // page is hidden.
     const schedule = () => {
       window.clearTimeout(timer);
-      if (stopped || document.hidden || !visible.size || !ready) return;
+      if (stopped || document.hidden || !visible.size || !drawFace) return;
       const period = mode.current ? 60_000 : 1000;
       const delay = period - (Date.now() % period) + 4;
       timer = window.setTimeout(() => {
@@ -125,9 +129,9 @@ export default function WatchShowcase() {
     redraw.current = drawAll;
 
     const start = async () => {
-      await loadFonts();
+      const draw = await loadFaces();
       if (stopped) return;
-      ready = true;
+      drawFace = draw;
       // Every face gets a first frame now, so none shows the store's time
       // as it scrolls in; from then on only those on screen are redrawn.
       drawAll();
@@ -143,7 +147,7 @@ export default function WatchShowcase() {
       }
       schedule();
     });
-    // Fetch the fonts a little before the faces come into view.
+    // Fetch the faces a little before the faces come into view.
     const approach = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;

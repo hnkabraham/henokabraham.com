@@ -4,13 +4,10 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   ArrowDown,
   ArrowRight,
-  ArrowUp,
   ArrowUpRight,
   Plane,
   PlaneTakeoff,
   CodeXml,
-  Check,
-  X,
   Radio,
 } from 'lucide-react';
 import { useAirspaceDepth } from './use-airspace-depth';
@@ -36,22 +33,7 @@ import {
   FlightMeasurements,
 } from './airport-services';
 import { recordFlightMetric } from '@/lib/flight-metrics';
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
-  DialogClose,
-} from '@/components/ui/dialog';
-
-// The briefing rail draws its capture about 175 px wide; each capture comes
-// in three widths and two formats (scripts/prepare-rail-images.py).
-const RAIL_SIZES = '175px';
-const railSources = (src: string, format: 'avif' | 'jpg') => {
-  const base = src.replace(/\.jpg$/, '');
-  return `${base}-360.${format} 360w, ${base}-525.${format} 525w, ${base}.${format} 690w`;
-};
+import { NoteButton, useDialogPreload, useDialogs } from './use-dialogs';
 
 // Each pass's code, made once: the same on the server and in the browser.
 const boardingCodes = Object.fromEntries(
@@ -142,6 +124,13 @@ export default function TerminalExperience({
   const [selected, setSelected] = useState(initialProject);
   const [projectOpen, setProjectOpen] = useState(false);
   const projectReturnFocus = useRef<HTMLElement | null>(null);
+  const [dialogs, whenDialogs] = useDialogs();
+  useDialogPreload();
+  /** Opens the selected project's briefing; closing it focuses `from`. */
+  const openProject = (from: HTMLElement | null) => {
+    projectReturnFocus.current = from;
+    whenDialogs(() => setProjectOpen(true));
+  };
   const flight = flights[selected];
   const flightLive = live.data?.projects?.projects.find(
     (item) => item.id === flight.id,
@@ -346,12 +335,12 @@ export default function TerminalExperience({
           onProject={(id) => {
             const index = flights.findIndex((item) => item.id === id);
             if (index < 0) return;
-            projectReturnFocus.current =
+            selectFlight(index);
+            openProject(
               document.activeElement instanceof HTMLElement
                 ? document.activeElement
-                : null;
-            selectFlight(index);
-            setProjectOpen(true);
+                : null,
+            );
           }}
         />
         <section
@@ -407,8 +396,7 @@ export default function TerminalExperience({
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') {
                         event.preventDefault();
-                        projectReturnFocus.current = event.currentTarget;
-                        setProjectOpen(true);
+                        openProject(event.currentTarget);
                       } else moveSelection(event, index);
                     }}
                     onClick={(event) => {
@@ -417,8 +405,7 @@ export default function TerminalExperience({
                       // so a tap there would change something out of sight:
                       // open the briefing instead.
                       if (singleColumn()) {
-                        projectReturnFocus.current = event.currentTarget;
-                        setProjectOpen(true);
+                        openProject(event.currentTarget);
                       }
                     }}
                     aria-controls="selected-project"
@@ -446,260 +433,127 @@ export default function TerminalExperience({
                 <span>SELECT A ROW →</span>
               </div>
             </div>
-            <Dialog
-              open={projectOpen}
-              onOpenChange={(open) => {
-                setProjectOpen(open);
-              }}
+            <section
+              className="boarding-pass depth-surface"
+              data-depth="ticket"
+              data-reveal
+              id="selected-project"
+              aria-label="Selected project"
             >
-              <section
-                className="boarding-pass depth-surface"
-                data-depth="ticket"
-                data-reveal
-                id="selected-project"
-                aria-label="Selected project"
-              >
-                <div className="ticket-heading mono">
-                  <span>PROJECT PREVIEW</span>
-                  <Plane size={18} />
-                </div>
-                {/* Outside the keyed body, which is replaced on every
+              <div className="ticket-heading mono">
+                <span>PROJECT PREVIEW</span>
+                <Plane size={18} />
+              </div>
+              {/* Outside the keyed body, which is replaced on every
                     selection: a live region inserted afresh is not read. */}
-                <p className="sr-only" aria-live="polite" aria-atomic="true">
-                  {`${flight.name}. ${flight.summary}`}
+              <p className="sr-only" aria-live="polite" aria-atomic="true">
+                {`${flight.name}. ${flight.summary}`}
+              </p>
+              <div className="ticket-body" key={flight.id}>
+                <button
+                  type="button"
+                  className="ticket-visual-button"
+                  aria-label={`Explore ${flight.name}`}
+                  aria-haspopup="dialog"
+                  aria-expanded={projectOpen}
+                  onClick={(event) => openProject(event.currentTarget)}
+                >
+                  <ProjectPreview flight={flight} />
+                  <span className="preview-open">
+                    <ArrowRight size={17} />
+                  </span>
+                </button>
+                <p className="ticket-flight mono">
+                  {flight.code} / {flight.category}
                 </p>
-                <div className="ticket-body" key={flight.id}>
-                  <DialogTrigger
-                    className="ticket-visual-button"
-                    aria-label={`Explore ${flight.name}`}
-                    onClick={(event) => {
-                      projectReturnFocus.current = event.currentTarget;
-                    }}
-                  >
-                    <ProjectPreview flight={flight} />
-                    <span className="preview-open">
-                      <ArrowRight size={17} />
-                    </span>
-                  </DialogTrigger>
-                  <p className="ticket-flight mono">
-                    {flight.code} / {flight.category}
-                  </p>
-                  <h3>{flight.name}</h3>
-                  <p className="ticket-summary">{flight.summary}</p>
-                  {flightLive ? (
-                    <ProjectUpdate
-                      item={flightLive}
-                      now={live.now}
-                      failed={live.failed}
-                    />
-                  ) : (
-                    // Projects the scheduled check doesn't follow still fill
-                    // the same block, so the ticket keeps its height as the
-                    // selection moves.
-                    <div className="project-live-update">
-                      <p className="mono">STATUS · {flight.status}</p>
-                      {flight.note && <span>{flight.note}</span>}
-                    </div>
-                  )}
-                  <DialogTrigger
-                    className="ticket-button"
-                    onClick={(event) => {
-                      projectReturnFocus.current = event.currentTarget;
-                    }}
-                  >
-                    View project <ArrowRight size={16} />
-                  </DialogTrigger>
-                </div>
-                <div className="ticket-tear" />
-                <div className="ticket-stub">
-                  <div className="stub-details">
-                    <dl className="stub-fields" key={flight.id}>
-                      <div>
-                        <dt className="mono">FLIGHT</dt>
-                        <dd>
-                          <Flap text={flight.code} />
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="mono">GATE</dt>
-                        <dd>
-                          <Flap text={flight.gate} />
-                        </dd>
-                      </div>
-                      <div>
-                        {/* Always a window seat, as the About section says. */}
-                        <dt className="mono">SEAT</dt>
-                        <dd>
-                          <Flap text="1A" />
-                        </dd>
-                      </div>
-                    </dl>
-                    <div className="stub-passenger">
-                      <span className="mono">PASSENGER</span>
-                      <strong>The curious ones.</strong>
-                    </div>
+                <h3>{flight.name}</h3>
+                <p className="ticket-summary">{flight.summary}</p>
+                {flightLive ? (
+                  <ProjectUpdate
+                    item={flightLive}
+                    now={live.now}
+                    failed={live.failed}
+                  />
+                ) : (
+                  // Projects the scheduled check doesn't follow still fill
+                  // the same block, so the ticket keeps its height as the
+                  // selection moves.
+                  <div className="project-live-update">
+                    <p className="mono">STATUS · {flight.status}</p>
+                    {flight.note && <span>{flight.note}</span>}
                   </div>
-                  {/* A real code: a phone camera held up to it opens this
+                )}
+                <button
+                  type="button"
+                  className="ticket-button"
+                  aria-haspopup="dialog"
+                  aria-expanded={projectOpen}
+                  onClick={(event) => openProject(event.currentTarget)}
+                >
+                  View project <ArrowRight size={16} />
+                </button>
+              </div>
+              <div className="ticket-tear" />
+              <div className="ticket-stub">
+                <div className="stub-details">
+                  <dl className="stub-fields" key={flight.id}>
+                    <div>
+                      <dt className="mono">FLIGHT</dt>
+                      <dd>
+                        <Flap text={flight.code} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="mono">GATE</dt>
+                      <dd>
+                        <Flap text={flight.gate} />
+                      </dd>
+                    </div>
+                    <div>
+                      {/* Always a window seat, as the About section says. */}
+                      <dt className="mono">SEAT</dt>
+                      <dd>
+                        <Flap text="1A" />
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="stub-passenger">
+                    <span className="mono">PASSENGER</span>
+                    <strong>The curious ones.</strong>
+                  </div>
+                </div>
+                {/* A real code: a phone camera held up to it opens this
                       project's link. The page around it says the same, so
                       it is hidden from screen readers. */}
-                  <svg
-                    className="boarding-code"
-                    viewBox="-4 -4 41 41"
-                    aria-hidden="true"
-                    shapeRendering="crispEdges"
-                  >
-                    <title>{boardingLink(flight.id)}</title>
-                    <path d={boardingCodes[flight.id]} />
-                  </svg>
-                </div>
-              </section>
-              <DialogContent
-                className="project-dialog"
-                showCloseButton={false}
-                finalFocus={() => {
-                  if (projectReturnFocus.current?.isConnected)
-                    projectReturnFocus.current.focus({ preventScroll: true });
-                  return false;
-                }}
-              >
-                <div className="project-dialog-top mono">
-                  <span>
-                    <PlaneTakeoff size={17} /> PROJECT BRIEFING
-                  </span>
-                  <DialogClose
-                    className="close-briefing"
-                    aria-label="Close project briefing"
-                  >
-                    <X size={20} />
-                  </DialogClose>
-                </div>
-                <div
-                  className={`briefing-body ${flight.image ? 'with-image' : ''}`}
+                <svg
+                  className="boarding-code"
+                  viewBox="-4 -4 41 41"
+                  aria-hidden="true"
+                  shapeRendering="crispEdges"
                 >
-                  <div>
-                    <p className="eyebrow briefing-code">
-                      {flight.code} / {flight.destination} / GATE {flight.gate}
-                    </p>
-                    <DialogTitle className="briefing-title">
-                      {flight.name}
-                    </DialogTitle>
-                    <DialogDescription className="briefing-description">
-                      {flight.story}
-                    </DialogDescription>
-                    <ul className="briefing-features">
-                      {flight.features.map((feature) => (
-                        <li key={feature}>
-                          <Check size={16} />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="briefing-stack">
-                      {flight.stack.map((tech) => (
-                        <span className="mono" key={tech}>
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                    {flight.url && (
-                      <div className="briefing-actions">
-                        <a
-                          className="briefing-link"
-                          href={flight.url}
-                          target={
-                            flight.url.startsWith('https://')
-                              ? '_blank'
-                              : undefined
-                          }
-                          rel={
-                            flight.url.startsWith('https://')
-                              ? 'noopener noreferrer'
-                              : undefined
-                          }
-                          onClick={
-                            flight.url.startsWith('https://')
-                              ? undefined
-                              : (event) => {
-                                  // The tour is on this page: fly back to it
-                                  // rather than reload it. The link stays for
-                                  // a new tab, or a page without scripts.
-                                  if (event.metaKey || event.ctrlKey) return;
-                                  event.preventDefault();
-                                  projectReturnFocus.current =
-                                    document.querySelector<HTMLElement>(
-                                      '.brand',
-                                    );
-                                  afterClose.current = () =>
-                                    scrollTo({
-                                      top: 0,
-                                      behavior: reducedMotion
-                                        ? 'instant'
-                                        : 'smooth',
-                                    });
-                                  setProjectOpen(false);
-                                }
-                          }
-                        >
-                          {flight.linkLabel}
-                          {flight.url.startsWith('https://') ? (
-                            <ArrowUpRight size={18} />
-                          ) : (
-                            <ArrowUp size={18} />
-                          )}
-                        </a>
-                        {flight.source && (
-                          <a
-                            className="briefing-source"
-                            href={flight.source}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            View the source
-                            <ArrowUpRight size={18} />
-                          </a>
-                        )}
-                      </div>
-                    )}
-                    {flight.note && (
-                      <p className="hangar-note">
-                        <span className="signal-dot" /> {flight.note}
-                      </p>
-                    )}
-                  </div>
-                  {flight.image && (
-                    <figure
-                      className={`briefing-image${flight.image.unframed ? ' unframed' : ''}`}
-                    >
-                      <picture>
-                        <source
-                          type="image/avif"
-                          srcSet={railSources(flight.image.src, 'avif')}
-                          sizes={RAIL_SIZES}
-                        />
-                        {/* oxlint-disable-next-line next/no-img-element */}
-                        <img
-                          src={flight.image.src}
-                          srcSet={railSources(flight.image.src, 'jpg')}
-                          sizes={RAIL_SIZES}
-                          loading="lazy"
-                          decoding="async"
-                          alt={flight.image.alt}
-                          width={flight.image.width}
-                          height={flight.image.height}
-                        />
-                      </picture>
-                      <figcaption className="mono">
-                        {flight.image.caption}
-                      </figcaption>
-                    </figure>
-                  )}
-                </div>
-                <div className="briefing-footer mono">
-                  <span>HENOK ABRAHAM / PERSONAL AIRSPACE</span>
-                  <span>{flight.code}</span>
-                </div>
-              </DialogContent>
-            </Dialog>
+                  <title>{boardingLink(flight.id)}</title>
+                  <path d={boardingCodes[flight.id]} />
+                </svg>
+              </div>
+            </section>
+            {dialogs && (
+              <dialogs.ProjectBriefing
+                flight={flight}
+                open={projectOpen}
+                onOpenChange={setProjectOpen}
+                returnFocus={projectReturnFocus}
+                onFlyBack={() => {
+                  projectReturnFocus.current =
+                    document.querySelector<HTMLElement>('.brand');
+                  afterClose.current = () =>
+                    scrollTo({
+                      top: 0,
+                      behavior: reducedMotion ? 'instant' : 'smooth',
+                    });
+                  setProjectOpen(false);
+                }}
+              />
+            )}
           </div>
         </section>
         {/* The two projects on the board that are not models or repositories
@@ -916,53 +770,12 @@ export default function TerminalExperience({
             discard the server's HTML. */}
         <span>© {new Date().getUTCFullYear()} HENOK ABRAHAM</span>
         <span>HENOKABRAHAM.COM</span>
-        <Dialog>
-          <DialogTrigger className="credits-link">
-            Privacy &amp; performance
-          </DialogTrigger>
-          <DialogContent className="credits-dialog">
-            <DialogTitle>Privacy &amp; performance</DialogTitle>
-            <DialogDescription>
-              Cloudflare Web Analytics measures page performance. A few
-              anonymous measurements help improve the 3D aircraft tour: loading
-              time, frame rate, asset failures, and project selections. Custom
-              measurements contain no visitor identifier, IP address, or message
-              text. These measurements respect Do Not Track and Global Privacy
-              Control. Contact details are sent only to Henok’s inbox; Turnstile
-              checks submissions for spam. Your Simple view preference stays in
-              this browser.
-            </DialogDescription>
-            <a
-              href="https://www.cloudflare.com/privacypolicy/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Cloudflare’s privacy policy <ArrowUpRight size={14} />
-            </a>
-          </DialogContent>
-        </Dialog>
-        <Dialog>
-          <DialogTrigger className="credits-link">
-            Aircraft &amp; sky credits
-          </DialogTrigger>
-          <DialogContent className="credits-dialog">
-            <DialogTitle>Aircraft &amp; sky credits</DialogTitle>
-            <DialogDescription>
-              Boeing 787-9 and GEnx exterior adapted from the FlightGear
-              787-family project, GPL-2.0, with a personal livery. Editable
-              aircraft sources, conversion script, and license are included.
-              Daylight reflections: Greg Zaal and Jarod Guest, Poly Haven, CC0.
-              Sky and cloud artwork generated for this portfolio.
-            </DialogDescription>
-            <a
-              href="/credits/dreamliner"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Full sources, licenses, and scene notes <ArrowUpRight size={14} />
-            </a>
-          </DialogContent>
-        </Dialog>
+        <NoteButton note="PrivacyNote" className="credits-link">
+          Privacy &amp; performance
+        </NoteButton>
+        <NoteButton note="CreditsNote" className="credits-link">
+          Aircraft &amp; sky credits
+        </NoteButton>
       </footer>
     </div>
   );

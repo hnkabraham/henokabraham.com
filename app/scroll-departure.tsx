@@ -20,19 +20,11 @@ import {
   RotateCcw,
   Smartphone,
   Watch,
-  X,
 } from 'lucide-react';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import type { BayPhase } from '@/lib/bay-flight';
 import SceneBoundary from './scene-boundary';
 import { useSkyHour } from './use-sky-hour';
+import { NoteButton } from './use-dialogs';
 // The renderer, its shader helpers and their slice of three.js arrive in a
 // chunk of their own, fetched only once a motion visit mounts the scene.
 const DreamlinerScene = lazy(() => import('./dreamliner-scene'));
@@ -687,42 +679,14 @@ export default function ScrollDeparture({
               </button>
             )}
             {immersiveMode === 'install' && (
-              <Dialog>
-                <DialogTrigger
-                  className="mono bay-immersive"
-                  aria-label="Immersive view: how to fill the screen"
-                >
-                  <Maximize2 size={15} />
-                  <span>Immersive</span>
-                </DialogTrigger>
-                <DialogContent
-                  className="immersive-dialog"
-                  showCloseButton={false}
-                >
-                  <div className="immersive-dialog-top mono">
-                    <span>
-                      <Maximize2 size={15} /> IMMERSIVE VIEW
-                    </span>
-                    <DialogClose className="close-briefing" aria-label="Close">
-                      <X size={18} />
-                    </DialogClose>
-                  </div>
-                  <DialogTitle className="immersive-title">
-                    Fill the screen from your Home Screen.
-                  </DialogTitle>
-                  <DialogDescription className="immersive-description">
-                    Safari on iPhone keeps its own bars around every page, and
-                    no page can hide them; they only shrink as you scroll. For
-                    the full view, open the Share menu, choose{' '}
-                    <strong>Add to Home Screen</strong>, and open the site from
-                    there. It launches edge to edge with no browser controls.
-                  </DialogDescription>
-                  <p className="immersive-note">
-                    Added it before? Remove that icon and add it again to pick
-                    up the full-screen launch.
-                  </p>
-                </DialogContent>
-              </Dialog>
+              <NoteButton
+                note="ImmersiveNote"
+                className="mono bay-immersive"
+                aria-label="Immersive view: how to fill the screen"
+              >
+                <Maximize2 size={15} />
+                <span>Immersive</span>
+              </NoteButton>
             )}
             <button
               className="mono"
