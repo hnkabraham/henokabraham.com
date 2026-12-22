@@ -223,7 +223,7 @@ Texture estimates include car maps, decoded backdrop faces, mip chains where use
 
 ### Reproduce and review
 
-Run `node scripts/dolores-park/export.mjs` after scene changes, then `node scripts/dolores-park/verify-live.mjs`. `npx oxlint --ignore-pattern '.claude/**' scripts/dolores-park lib` is clean; changed JavaScript is formatted with `oxfmt`. The asset manifest was verified with `python3 scripts/dolores-park/fetch.py assets`.
+Run `node scripts/dolores-park/export.mjs` after scene changes, then `node scripts/repack-draco.mjs public/models/dolores-park.glb public/models/dolores-park-phone.glb` (a lossless repack, 159 and 111 KB smaller) and `node scripts/dolores-park/verify-live.mjs`. `npx oxlint --ignore-pattern '.claude/**' scripts/dolores-park lib` is clean; changed JavaScript is formatted with `oxfmt`. The asset manifest was verified with `python3 scripts/dolores-park/fetch.py assets`.
 
 Set `OUT` to an external render directory. Poster commands use DPR 1 explicitly; the phone poster is 4:3, not a narrow crop of the desktop image:
 

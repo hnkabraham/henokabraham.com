@@ -10,7 +10,7 @@ type Props = {
   onStatus: (value: 'loading' | 'ready' | 'unavailable') => void;
 };
 
-// The park model is the largest file on the page (about 4.5 MB, 2.8 MB on a
+// The park model is the largest file on the page (about 4.4 MB, 2.7 MB on a
 // phone), so a slow connection gets longer than the car alone needed. A
 // stalled request still ends in the poster rather than a spinner.
 const fetchAsset = async (

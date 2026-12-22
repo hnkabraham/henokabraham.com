@@ -153,7 +153,7 @@ export default function DreamlinerScene({
       // The files come down beside the code that reads them, not after it.
       // A phone never resolves the 4096² maps, in either orientation, and
       // their GPU memory is what a phone reclaims first, so it takes the
-      // 442 KB variant: the same Draco mesh under 2048² textures. A width
+      // 427 KB variant: the same Draco mesh under 2048² textures. A width
       // test alone sent a phone held sideways (844 × 390) the big one. The
       // wide model is 1.1 MB against 5.3 MB plain.
       const model = fetchBytes(
@@ -274,7 +274,10 @@ export default function DreamlinerScene({
       // so the aircraft never waits for it. Should it land after the scene is
       // ready, recompile once so the environment map is not built mid-frame.
       void sky
-        .then((bytes) => {
+        .then(async (bytes) => {
+          // A task of its own: it is often here before three.js is, and would
+          // run on from the renderer's setup in one long one.
+          await new Promise((next) => setTimeout(next));
           if (disposed) return;
           const data = wholeSky(new HDRLoader().parse(bytes));
           fillCloudDeck(data, T.DataUtils, light.mirror.tint);

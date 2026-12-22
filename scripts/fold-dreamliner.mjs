@@ -10,7 +10,8 @@
 // Usage: node scripts/fold-dreamliner.mjs
 //   reads  archive/models/dreamliner-787-9-full.glb (scripts/compress-dreamliner.mjs)
 //   writes public/models/dreamliner-787-9.glb
-// then: python3 scripts/prepare-dreamliner-phone.py
+// then: node scripts/repack-draco.mjs public/models/dreamliner-787-9.glb
+//       python3 scripts/prepare-dreamliner-phone.py
 import { readFile, writeFile } from 'node:fs/promises';
 import draco from 'draco3dgltf';
 
