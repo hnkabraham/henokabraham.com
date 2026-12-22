@@ -845,3 +845,13 @@ Two things seen while checking:
 
 - Cloudflare replays the Early Hints of the last response it saw. The first request after this deploy was hinted the daytime sky and the previous stylesheet; the second was right. The same can happen to the first visitor at each Cloudflare location after the hour changes, who then also fetches the old sky (about 97 KB). The page itself is always right.
 - After dark, leaves in the Garage show pale specks. `alphaToCoverage` leaves their edges partly transparent in the canvas, and the light page behind adds through. It dates from `001b00b` (2026-10-11), not this deploy. A black background on the canvas clears it, in the deploy below.
+
+## Garage tree specks of 2026-12-21
+
+Source `3976cfb`. Production version `20d54920-e2d5-457c-b5ee-de537aa93853`; the bindings and the 15-minute schedule are unchanged. The upload was 9 files, with 306 already in place.
+
+- The Garage canvas is backed in black, so the light page no longer shows through the leaves' part-transparent edges. The trees are cleaner at every hour, most of all after dark.
+- The first version, `b5a00fb` (production version `479b8ded-61bb-403c-8e08-feeb31ea01ac`, live for a few minutes), backed the whole canvas. In WebKit that showed as a one-pixel black line at the scene's edge by day, at six of eight iPhone and iPad sizes. The backing now stops 2px short of the edges, and none of the eight shows a line on the live site.
+- Right after a deploy, one new script answered 404 for a short while before every location had it. Wait until all the files match the build before judging a live check.
+
+On the live site, all 38 files under `/_next/static/` return the same SHA-256 as the build, and the Garage reached its live scene in six of six WebKit visits at phone size.
