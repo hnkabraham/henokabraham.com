@@ -18,6 +18,7 @@ const geometry = uri(await compile('../lib/personal-flight-log.ts'));
 const helpers = uri(await compile('../lib/flight-atlas.ts'));
 const replaySource = uri(await compile('../lib/flight-replay.ts'));
 const { flightAtlas } = await import(atlas);
+const { countryFlag } = await import(helpers);
 const { personalFlights } = await import(
   uri(await compile('./data/personal-flights.ts'))
 );
@@ -177,9 +178,7 @@ const international = Object.values(flightAtlas.airports).filter(
 );
 assert.equal(count(/class="logbook-destination"/g), international.length);
 for (const airport of international) {
-  assert.ok(
-    html.includes(`href="/images/flags/${airport.country.toLowerCase()}.svg"`),
-  );
+  assert.ok(html.includes(`href="${countryFlag(airport.country)}"`));
   assert.ok(html.includes(`>${airport.code}</text>`));
 }
 assert.ok(
@@ -192,13 +191,14 @@ for (const flight of personalFlights)
 for (const country of new Set(
   Object.values(flightAtlas.airports).map((a) => a.country),
 )) {
-  const svg = await readFile(
-    new URL(
-      `../public/images/flags/${country.toLowerCase()}.svg`,
-      import.meta.url,
-    ),
-    'utf8',
+  const file = await readFile(
+    new URL(`../public${countryFlag(country)}`, import.meta.url),
   );
+  if (countryFlag(country).endsWith('.webp')) {
+    assert.equal(file.toString('latin1', 8, 12), 'WEBP');
+    continue;
+  }
+  const svg = file.toString();
   assert.ok(svg.includes('<svg'));
   assert.ok(!/<script|<foreignObject|onload=/.test(svg));
 }

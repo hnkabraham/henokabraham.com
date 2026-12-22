@@ -26,5 +26,7 @@ export type FlightAtlas = {
 
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 export const countryName = (code: string) => countryNames.of(code) || code;
+// Mexico's arms are 350 paths, 28 KB for a circle 44 pixels across, so that
+// flag is a 168-pixel picture of the drawing kept in archive/flags.
 export const countryFlag = (code: string) =>
-  `/images/flags/${code.toLowerCase()}.svg`;
+  `/images/flags/${code.toLowerCase()}.${code === 'MX' ? 'webp' : 'svg'}`;
