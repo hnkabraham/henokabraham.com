@@ -1,16 +1,25 @@
 #!/usr/bin/env python3
 """Halve a Radiance RGBE (.hdr) equirectangular map, preserving its range.
 
-The scene uses public/scenery/daylight.hdr only as the source of a prefiltered
-environment map for reflections, which the renderer reduces to a small cube
-map anyway. 512 x 256 is indistinguishable in that role and a quarter of the
-transfer. Averaging happens in linear float, then re-encodes as RGBE with
+The scene uses the map only as the source of a prefiltered environment for
+reflections, which the renderer reduces to a small cube map anyway, so a
+quarter of the texels are indistinguishable in that role. Averaging happens in linear float, then re-encodes as RGBE with
 run-length scanlines.
 
+With --crop, only the rows the tour uses are written: it paints a cloud deck
+over everything lower than 0.17 rad below the horizon (lib/cloud-deck.ts), and
+puts the missing rows back before it does.
+
 Usage: python3 scripts/prepare-daylight-hdr.py <in.hdr> <out.hdr> [--factor 2]
+
+The shipped file: python3 scripts/prepare-daylight-hdr.py \
+    archive/scenery/daylight.hdr public/scenery/daylight-sky.hdr --crop
 """
 import argparse
 import numpy as np
+
+# Where lib/cloud-deck.ts has finished fading the sea into the deck.
+DECK = 0.17
 
 
 def read_hdr(path):
@@ -109,11 +118,15 @@ def main():
     parser.add_argument('input')
     parser.add_argument('output')
     parser.add_argument('--factor', type=int, default=2)
+    parser.add_argument('--crop', action='store_true')
     args = parser.parse_args()
     rgb = to_float(read_hdr(args.input))
     k = args.factor
     h, w = (rgb.shape[0] // k) * k, (rgb.shape[1] // k) * k
     small = rgb[:h, :w].reshape(h // k, k, w // k, k, 3).mean(axis=(1, 3))
+    if args.crop:
+        elevation = (0.5 - (np.arange(small.shape[0]) + 0.5) / small.shape[0]) * np.pi
+        small = small[elevation > -DECK]
     write_hdr(args.output, to_rgbe(small))
     check = to_float(read_hdr(args.output))
     print(

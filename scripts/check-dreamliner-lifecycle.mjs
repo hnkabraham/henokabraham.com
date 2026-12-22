@@ -86,6 +86,8 @@ const imports = {
   ),
   '@/lib/flight-metrics': uri('export const recordFlightMetric=()=>{};'),
   '@/lib/upload-ahead': await pure('../lib/upload-ahead.ts'),
+  '@/lib/airframe-unfold': await pure('../lib/airframe-unfold.ts'),
+  '@/lib/cloud-deck': await pure('../lib/cloud-deck.ts'),
   '@/lib/tour-light': await pure('../lib/tour-light.ts'),
   '@/lib/running-lights': await pure('../lib/running-lights.ts', {
     './dreamliner-engine': engine,

@@ -285,7 +285,7 @@ const metadata = JSON.parse(
   bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)),
 );
 assert.match(metadata.extras.license, /GPL-2.0/);
-assert.ok(bytes.length < 1_500_000, 'Aircraft transfer stays under 1.5 MB');
+assert.ok(bytes.length < 1_200_000, 'Aircraft transfer stays under 1.2 MB');
 assert.ok(
   metadata.extensionsUsed.includes('KHR_draco_mesh_compression'),
   'The shipped mesh is Draco-compressed',
@@ -312,6 +312,12 @@ const model = (
     '',
   )
 ).scene;
+// The file holds one engine and one fan; the scene makes the others.
+const { unfoldAirframe } = await import(
+  await moduleURL('../lib/airframe-unfold.ts')
+);
+assert.equal(metadata.meshes.length, 9);
+unfoldAirframe(T, model);
 const plane = new T.Group();
 plane.add(model);
 const bounds = new T.Box3().setFromObject(model);
@@ -327,7 +333,64 @@ model.traverse((mesh) => {
     assert.ok(Number.isFinite(value));
 });
 assert.equal(meshes, 10, 'Merged exterior has ten main draw calls');
-assert.ok(triangles > 90_000 && triangles < 110_000);
+assert.equal(triangles, 105_359, 'Unfolding restores every triangle');
+// Unfolded, every part has the surface of the full model it was folded from.
+{
+  const full = await io.readBinary(
+    new Uint8Array(
+      await fs.readFile(
+        new URL('../archive/models/dreamliner-787-9-full.glb', import.meta.url),
+      ),
+    ),
+  );
+  const cell = 0.01;
+  for (const part of full.getRoot().listMeshes()) {
+    const [primitive] = part.listPrimitives();
+    const mesh = model.getObjectByName(part.getName());
+    assert.equal(
+      mesh.geometry.index.count,
+      primitive.getIndices().getCount(),
+      `${part.getName()} has all its faces`,
+    );
+    // Same place, facing and paint: a mirrored part can fit and still wear
+    // the other side's markings.
+    const at = (get, i) =>
+      ['position', 'normal', 'uv'].flatMap((name) => get(name, i));
+    const { attributes } = mesh.geometry;
+    const cells = new Map();
+    const cellOf = (v, n = 13) =>
+      [n % 3, Math.floor(n / 3) % 3, Math.floor(n / 9)]
+        .map((step, c) => Math.round(v[c] / cell) + step - 1)
+        .join();
+    for (let i = 0; i < attributes.position.count; i++) {
+      const vertex = at((name, k) => {
+        const values = attributes[name];
+        return Array.from({ length: values.itemSize }, (_, c) =>
+          values.getComponent(k, c),
+        );
+      }, i);
+      const key = cellOf(vertex);
+      if (cells.has(key)) cells.get(key).push(vertex);
+      else cells.set(key, [vertex]);
+    }
+    const original = {
+      position: primitive.getAttribute('POSITION'),
+      normal: primitive.getAttribute('NORMAL'),
+      uv: primitive.getAttribute('TEXCOORD_0'),
+    };
+    const near = (a, b) =>
+      Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < cell &&
+      Math.hypot(a[3] - b[3], a[4] - b[4], a[5] - b[5]) < 0.05 &&
+      Math.hypot(a[6] - b[6], a[7] - b[7]) < 0.002;
+    for (let i = 0; i < original.position.getCount(); i++) {
+      const vertex = at((name, k) => original[name].getElement(k, []), i);
+      let found = false;
+      for (let n = 0; n < 27 && !found; n++)
+        found = !!cells.get(cellOf(vertex, n))?.some((v) => near(v, vertex));
+      assert.ok(found, `${part.getName()} is as it was at ${vertex.join()}`);
+    }
+  }
+}
 for (const name of ['fan-port', 'fan-starboard']) {
   const fan = model.getObjectByName(name);
   assert.ok(
@@ -751,7 +814,7 @@ const phoneBytes = await fs.readFile(
 const phoneMetadata = JSON.parse(
   phoneBytes.toString('utf8', 20, 20 + phoneBytes.readUInt32LE(12)),
 );
-assert.ok(phoneBytes.length < 700_000, 'Phone aircraft stays under 700 KB');
+assert.ok(phoneBytes.length < 450_000, 'Phone aircraft stays under 450 KB');
 assert.equal(phoneMetadata.extras.license, metadata.extras.license);
 assert.deepEqual(phoneMetadata.meshes, metadata.meshes);
 assert.deepEqual(phoneMetadata.materials, metadata.materials);
@@ -778,9 +841,14 @@ assert.ok(
 );
 assert.ok(
   scene.includes(
-    "width < 800 || height < 500\n          ? '/models/dreamliner-787-9-phone.glb'",
+    "element.clientWidth < 800 || element.clientHeight < 500\n          ? '/models/dreamliner-787-9-phone.glb'",
   ),
   'Phones fetch the phone aircraft, held upright or sideways',
+);
+assert.ok(
+  scene.indexOf('const model = fetchBytes(') <
+    scene.indexOf("import('@/lib/dreamliner-three')"),
+  'The files come down beside the code that reads them',
 );
 // The Golden Gate landmark: a small sprite anchored to the sky photograph
 // inside the poster, on the home page and the 404 page alike.

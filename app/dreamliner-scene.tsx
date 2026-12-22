@@ -30,6 +30,7 @@ import {
   followFlightProgress,
 } from '@/lib/bay-performance';
 import { addDepthCut, addEngineFinish, addWingFlex } from '@/lib/airframe-flex';
+import { unfoldAirframe } from '@/lib/airframe-unfold';
 import { addLivery, createLiveryTexture } from '@/lib/bay-livery';
 import type { TextCut } from '@/lib/dreamliner-cut';
 import { createWingSweep, createTailSweep } from '@/lib/wing-sweep';
@@ -40,7 +41,8 @@ import { recordFlightMetric } from '@/lib/flight-metrics';
 import { withTimeout } from '@/lib/abort';
 import { uploadAhead } from '@/lib/upload-ahead';
 import type { SkyHour } from '@/lib/sky-hour';
-import { TOUR_LIGHT, type TourLight } from '@/lib/tour-light';
+import { TOUR_LIGHT } from '@/lib/tour-light';
+import { fillCloudDeck, wholeSky } from '@/lib/cloud-deck';
 import { createRunningLights } from '@/lib/running-lights';
 
 type Props = {
@@ -67,63 +69,6 @@ type Props = {
    */
   onLost?: () => void;
 };
-
-// The sky file is a photograph over open sea, so its lower half is dark
-// water and a sun glint; the tour flies over a sunlit cloud deck. Below the
-// horizon, fade the water to the white cloud band at the horizon, so the
-// wing's underside and the belly catch cloud light as they would up there.
-// After sunset the same sky is dimmed and tinted first, by whether a ray goes
-// up, level or down to the deck.
-function fillCloudDeck(
-  { data, width, height }: { data?: unknown; width?: number; height?: number },
-  utils: typeof import('three').DataUtils,
-  tint?: TourLight['mirror']['tint'],
-) {
-  if (!(data instanceof Uint16Array || data instanceof Float32Array)) return;
-  if (!width || !height) return;
-  const half = data instanceof Uint16Array;
-  const read = (i: number) => (half ? utils.fromHalfFloat(data[i]) : data[i]);
-  const write = (i: number, v: number) => {
-    data[i] = half ? utils.toHalfFloat(v) : v;
-  };
-  // Rows run top-down, from +90° at row 0 to −90° at the last.
-  const elevation = (y: number) => (0.5 - (y + 0.5) / height) * Math.PI;
-  if (tint)
-    for (let y = 0; y < height; y++) {
-      const e = elevation(y);
-      const away = Math.min(1, Math.abs(e) / 0.5);
-      const end = e > 0 ? tint.above : tint.below;
-      for (let x = 0; x < width; x++)
-        for (let c = 0; c < 3; c++) {
-          const i = (y * width + x) * 4 + c;
-          write(
-            i,
-            read(i) * (tint.horizon[c] + (end[c] - tint.horizon[c]) * away),
-          );
-        }
-    }
-  const band = [0, 0, 0];
-  let n = 0;
-  for (let y = 0; y < height; y++) {
-    const e = elevation(y);
-    if (e < 0 || e > 0.09) continue;
-    for (let x = 0; x < width; x++)
-      for (let c = 0; c < 3; c++) band[c] += read((y * width + x) * 4 + c);
-    n += width;
-  }
-  if (!n) return;
-  for (let y = 0; y < height; y++) {
-    const e = elevation(y);
-    if (e >= 0) continue;
-    const t = Math.min(1, -e / 0.17),
-      w = t * t * (3 - 2 * t);
-    for (let x = 0; x < width; x++)
-      for (let c = 0; c < 3; c++) {
-        const i = (y * width + x) * 4 + c;
-        write(i, read(i) * (1 - w) + (band[c] / n) * w);
-      }
-  }
-}
 
 export default function DreamlinerScene({
   progress,
@@ -197,7 +142,33 @@ export default function DreamlinerScene({
       recordFlightMetric('scene_asset_failure', 1);
       status.current('unavailable');
     };
+    const fetchBytes = async (path: string) => {
+      const response = await fetch(sceneAsset(path), {
+        signal: withTimeout(controller.signal, 25000),
+      });
+      if (!response.ok) throw new Error('Aircraft asset unavailable');
+      return response.arrayBuffer();
+    };
     const start = async () => {
+      // The files come down beside the code that reads them, not after it.
+      // A phone never resolves the 4096² maps, in either orientation, and
+      // their GPU memory is what a phone reclaims first, so it takes the
+      // 442 KB variant: the same Draco mesh under 2048² textures. A width
+      // test alone sent a phone held sideways (844 × 390) the big one. The
+      // wide model is 1.1 MB against 5.3 MB plain.
+      const model = fetchBytes(
+        element.clientWidth < 800 || element.clientHeight < 500
+          ? '/models/dreamliner-787-9-phone.glb'
+          : '/models/dreamliner-787-9.glb',
+      );
+      const sky = fetchBytes('/scenery/daylight-sky.hdr');
+      // The model's decoder. Its loader asks for these again, by which time
+      // they are in the browser's cache.
+      const decoder = ['draco_wasm_wrapper.js', 'draco_decoder.wasm'].map(
+        (file) => fetchBytes(`/draco/${file}`),
+      );
+      // What is awaited reports its failure there; the rest have fallbacks.
+      for (const request of [model, sky, ...decoder]) request.catch(() => {});
       const [T, { GLTFLoader }, { DRACOLoader }, { HDRLoader }] =
         await Promise.all([
           import('@/lib/dreamliner-three'),
@@ -299,20 +270,13 @@ export default function DreamlinerScene({
       observer.observe(element);
       cleanups.push(() => observer.disconnect());
       resize();
-      const fetchBytes = async (path: string) => {
-        const response = await fetch(sceneAsset(path), {
-          signal: withTimeout(controller.signal, 25000),
-        });
-        if (!response.ok) throw new Error('Aircraft asset unavailable');
-        return response.arrayBuffer();
-      };
       // HDR is optional: directional/hemisphere light remains a usable fallback,
       // so the aircraft never waits for it. Should it land after the scene is
       // ready, recompile once so the environment map is not built mid-frame.
-      void fetchBytes('/scenery/daylight.hdr')
+      void sky
         .then((bytes) => {
           if (disposed) return;
-          const data = new HDRLoader().parse(bytes);
+          const data = wholeSky(new HDRLoader().parse(bytes));
           fillCloudDeck(data, T.DataUtils, light.mirror.tint);
           const texture = new T.DataTexture(
             data.data,
@@ -338,23 +302,15 @@ export default function DreamlinerScene({
         .catch(() => {
           /* The aircraft also has ordinary direct and sky lighting. */
         });
-      // A phone never resolves the 4096² maps, in either orientation, and
-      // their GPU memory is what a phone reclaims first, so it takes the
-      // 611 KB variant: the same Draco mesh under 2048² textures. A width
-      // test alone sent a phone held sideways (844 × 390) the big one. The
-      // wide model is 1.3 MB against 5.3 MB plain. The wasm decoder is
-      // served beside the model; its workers end once parsed.
-      const bytes = await fetchBytes(
-        width < 800 || height < 500
-          ? '/models/dreamliner-787-9-phone.glb'
-          : '/models/dreamliner-787-9.glb',
-      );
+      const bytes = await model;
       if (disposed) return;
+      // Its workers end once the model is parsed.
       const draco = new DRACOLoader().setDecoderPath(sceneAsset('/draco/'));
       const gltf = await new GLTFLoader()
         .setDRACOLoader(draco)
         .parseAsync(bytes, '')
         .finally(() => draco.dispose());
+      if (!disposed) unfoldAirframe(T, gltf.scene);
       // Parsing can finish after React has unmounted. Register resources before
       // testing the lifecycle so late completions are disposed as well.
       gltf.scene.traverse((node) => {

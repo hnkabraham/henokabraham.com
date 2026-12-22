@@ -31,7 +31,7 @@ export const SCENE_FILES = [
       ),
     ),
   ),
-  'scenery/daylight.hdr',
+  'scenery/daylight-sky.hdr',
   'draco/draco_wasm_wrapper.js',
   'draco/draco_decoder.wasm',
 ];
