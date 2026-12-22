@@ -16,6 +16,7 @@ const compile = async (path) =>
 const atlas = uri(await compile('../app/flight-atlas.ts'));
 const geometry = uri(await compile('../lib/personal-flight-log.ts'));
 const helpers = uri(await compile('../lib/flight-atlas.ts'));
+const replaySource = uri(await compile('../lib/flight-replay.ts'));
 const { flightAtlas } = await import(atlas);
 const { personalFlights } = await import(
   uri(await compile('./data/personal-flights.ts'))
@@ -83,6 +84,38 @@ assert.deepEqual(
   ],
   'Flags follow first visits, independently verified against chronological CSV rows',
 );
+// The replay adds the years up. Checked against the records themselves: at
+// each step, exactly what had been flown by the end of that year.
+const { flightReplay } = await import(replaySource);
+const replay = flightReplay(flightAtlas);
+assert.deepEqual(replay.years, flightAtlas.years.toSorted());
+replay.years.forEach((year, step) => {
+  const flown = personalFlights.filter((f) => f.date.slice(0, 4) <= year);
+  const reached = (seen) =>
+    new Set([...seen].filter(([, first]) => first <= step).map(([key]) => key));
+  assert.deepEqual(
+    reached(replay.first.route),
+    new Set(flown.map((f) => `${f.from.code}:${f.to.code}`)),
+    `Replay routes by ${year}`,
+  );
+  assert.deepEqual(
+    reached(replay.first.airport),
+    new Set(flown.flatMap((f) => [f.from.code, f.to.code])),
+  );
+  assert.deepEqual(
+    reached(replay.first.country),
+    new Set(flown.flatMap((f) => [f.from.country, f.to.country])),
+  );
+  assert.deepEqual(
+    reached(replay.first.airline),
+    new Set(flown.map((f) => f.flightNumber.slice(0, 2))),
+  );
+  const { miles, ...counts } = flightLogStats(flown);
+  const { miles: shown, ...totals } = replay.totals[step];
+  assert.deepEqual(totals, counts, `Replay totals by ${year}`);
+  assert.ok(Math.abs(shown - miles) <= replay.years.length, 'rounded miles');
+});
+assert.deepEqual(replay.totals.at(-1), flightAtlas.periods.all.stats);
 const serialized = JSON.stringify(flightAtlas);
 assert.ok(
   !/flightNumber|aircraft|scheduledTo|flight-|\d{4}-\d{2}-\d{2}/.test(
@@ -97,6 +130,7 @@ const imports = {
   './flight-atlas': atlas,
   '@/lib/personal-flight-log': geometry,
   '@/lib/flight-atlas': helpers,
+  '@/lib/flight-replay': replaySource,
 };
 let code = await compile('../app/aviation-logbook.tsx');
 for (const [from, to] of Object.entries(imports))

@@ -32,8 +32,32 @@
   letter-spacing: 0.12em;
   color: #a8c4d3;
 }
-.logbook-filter {
+.logbook-replay {
   margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  /* Replay and Stop take the same room. */
+  min-width: 104px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #54768a;
+  border-radius: 30px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.logbook-replay:hover {
+  background: #183b50;
+}
+.logbook-replay svg {
+  color: #f39061;
+  fill: currentColor;
+}
+.logbook-filter {
   font-size: 0.875rem;
   color: #bbd2de;
   display: flex;
@@ -108,6 +132,58 @@
   stroke: #acc6d5;
   stroke-width: 0.65;
   opacity: 0.65;
+}
+.logbook-year {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-size: clamp(2.6rem, 7vw, 5.5rem);
+  font-weight: 440;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* Replay. Everything keeps its place from the all-time view and waits, unseen,
+   for its year; a year's own arcs are lit, and the ones flown for the first
+   time are drawn from the departure airport. */
+.logbook-route.is-ahead,
+.logbook-airport.is-ahead,
+.logbook-destination.is-ahead {
+  opacity: 0;
+}
+:is(.logbook-country, .logbook-airline).is-ahead {
+  opacity: 0.12;
+}
+.logbook-route.is-flown {
+  stroke: #f39061;
+  stroke-width: 1.6;
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-simple-view='true'])
+    :is(
+      .logbook-airport,
+      .logbook-destination,
+      .logbook-country,
+      .logbook-airline
+    ).is-new {
+    animation: logbook-arrive 0.5s 0.45s ease-out backwards;
+  }
+  html:not([data-simple-view='true']) .logbook-route.is-new {
+    stroke-dasharray: 1;
+    animation: logbook-draw 1s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+}
+@keyframes logbook-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes logbook-arrive {
+  from {
+    opacity: 0;
+  }
 }
 .logbook-map-credit {
   position: absolute;
@@ -208,6 +284,7 @@
   border-color: #f39061;
 }
 .logbook-country:focus-visible,
+.logbook-replay:focus-visible,
 .logbook-filter select:focus-visible {
   outline: 2px solid #f39061;
   outline-offset: 4px;
@@ -261,7 +338,7 @@
   .logbook-atlas {
     height: 235px;
   }
-  .logbook-filter {
+  .logbook-replay {
     margin-left: 0;
   }
 }

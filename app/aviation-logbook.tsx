@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useState, type KeyboardEvent } from 'react';
-import { ArrowUpRight, Plane } from 'lucide-react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { ArrowUpRight, Plane, Play, Square } from 'lucide-react';
 import { flightAtlas } from './flight-atlas';
 import { mapPoint, routePath } from '@/lib/personal-flight-log';
 import { countryFlag, countryName } from '@/lib/flight-atlas';
+import { flightReplay } from '@/lib/flight-replay';
 
 const number = (n: number) => n.toLocaleString('en-US');
 // A row of toggles is one Tab stop; the arrow keys, Home and End move along
@@ -37,11 +38,77 @@ const compact = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
+const total = (value: number) =>
+  value >= 10000 ? compact.format(value) : number(value);
+
+// Replay: a year a step, and a moment at the end before the log is itself
+// again. The counters and the arcs both finish inside a step.
+const STEP_MS = 1350,
+  LAST_STEP_MS = 2200,
+  COUNT_MS = 1000;
+// Simple view and reduced motion still get the years, one after another,
+// with nothing drawn or counted in between.
+const still = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches ||
+  document.documentElement.dataset.simpleView === 'true';
+
+/** A total that counts up from the last one it reached. */
+function RunningTotal({ from, to }: { from: number; to: number }) {
+  const [value, setValue] = useState(from);
+  useEffect(() => {
+    let frame = 0;
+    const started = performance.now();
+    const tick = (now: number) => {
+      const t = still() ? 1 : Math.min(1, (now - started) / COUNT_MS);
+      setValue(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [from, to]);
+  return total(value);
+}
+
 export default function AviationLogbook() {
   const [year, setYear] = useState('all');
   const [country, setCountry] = useState<string | null>(null);
   const [airline, setAirline] = useState<string | null>(null);
+  // The year the replay has reached, counting from the oldest; null is the
+  // log as usual. It plays over the all-time view, whose marks keep their
+  // places and appear as their year comes round, so nothing shifts.
+  const [step, setStep] = useState<number | null>(null);
+  const [announcement, setAnnouncement] = useState('');
   const { years } = flightAtlas;
+  const replay = useMemo(() => flightReplay(flightAtlas), []);
+  useEffect(() => {
+    if (step === null) return;
+    const last = step === replay.years.length - 1;
+    const timer = setTimeout(
+      () => {
+        setStep(last ? null : step + 1);
+        if (last) setAnnouncement('Replay finished.');
+      },
+      last ? LAST_STEP_MS : STEP_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [step, replay]);
+  const toggleReplay = () => {
+    setYear('all');
+    setCountry(null);
+    setAirline(null);
+    setStep(step === null ? 0 : null);
+    setAnnouncement(
+      step === null
+        ? `Replaying ${replay.years[0]} to ${replay.years.at(-1)}.`
+        : 'Replay stopped.',
+    );
+  };
+  // ' is-ahead' until the replay reaches a mark's first year, ' is-new' in it.
+  const arrival = (kind: keyof typeof replay.first, key: string) => {
+    if (step === null) return '';
+    const first = replay.first[kind].get(key) ?? 0;
+    return first > step ? ' is-ahead' : first === step ? ' is-new' : '';
+  };
   const period = flightAtlas.periods[year] ?? flightAtlas.periods.all;
   const { stats } = period;
   const airports = useMemo(
@@ -116,11 +183,23 @@ export default function AviationLogbook() {
           </div>
         </div>
         {years.length > 1 && (
+          <button
+            type="button"
+            className="logbook-replay"
+            onClick={toggleReplay}
+          >
+            {step === null ? <Play size={15} /> : <Square size={13} />}
+            {step === null ? 'Replay' : 'Stop'}
+          </button>
+        )}
+        <output className="sr-only">{announcement}</output>
+        {years.length > 1 && (
           <label className="logbook-filter">
             Year{' '}
             <select
               value={year}
               onChange={(e) => {
+                setStep(null);
                 setYear(e.target.value);
                 setCountry(null);
                 setAirline(null);
@@ -197,7 +276,9 @@ export default function AviationLogbook() {
             <path
               key={route.key}
               d={route.path}
-              className={`logbook-route${country ? (route.from.country === country || route.to.country === country ? ' selected' : ' muted') : ''}`}
+              // One dash as long as the arc, so the replay can draw it.
+              pathLength={step === null ? undefined : 1}
+              className={`logbook-route${country ? (route.from.country === country || route.to.country === country ? ' selected' : ' muted') : ''}${arrival('route', route.key)}${step !== null && replay.flown[step].has(route.key) ? ' is-flown' : ''}`}
             />
           ))}
           {airports.map((airport) => {
@@ -206,7 +287,7 @@ export default function AviationLogbook() {
               <g
                 key={airport.code}
                 transform={`translate(${x},${y})`}
-                className={`logbook-airport${country === airport.country ? ' selected' : ''}`}
+                className={`logbook-airport${country === airport.country ? ' selected' : ''}${arrival('airport', airport.code)}`}
               >
                 <title>{`${airport.code} · ${airport.city || airport.name} · ${countryName(airport.country)}`}</title>
                 <circle r={country === airport.country ? 4 : 2.6} />
@@ -216,7 +297,7 @@ export default function AviationLogbook() {
           {labels.map(({ airport, x, y, labelX, labelY }) => (
             <g
               key={airport.code}
-              className={`logbook-destination${country && country !== airport.country ? ' muted' : ''}`}
+              className={`logbook-destination${country && country !== airport.country ? ' muted' : ''}${arrival('airport', airport.code)}`}
             >
               <title>{`${airport.code} · ${airport.city || airport.name} · ${countryName(airport.country)}`}</title>
               <path
@@ -238,6 +319,11 @@ export default function AviationLogbook() {
             </g>
           ))}
         </svg>
+        {step !== null && (
+          <span className="logbook-year" aria-hidden="true">
+            {replay.years[step]}
+          </span>
+        )}
         <span className="logbook-map-credit">
           <a
             href="https://www.naturalearthdata.com/about/terms-of-use/"
@@ -258,19 +344,29 @@ export default function AviationLogbook() {
       <dl className="logbook-stats">
         {(
           [
-            ['Flights', stats.flights],
-            ['Airports', stats.airports],
-            ['Countries / regions', stats.countries],
-            ['Est. route miles', stats.miles],
+            ['Flights', 'flights'],
+            ['Airports', 'airports'],
+            ['Countries / regions', 'countries'],
+            ['Est. route miles', 'miles'],
           ] as const
-        ).map(([label, value]) => (
-          <div key={label}>
-            <dd title={number(value)} aria-label={number(value)}>
-              {value >= 10000 ? compact.format(value) : number(value)}
-            </dd>
-            <dt>{label}</dt>
-          </div>
-        ))}
+        ).map(([label, key]) => {
+          const value = stats[key];
+          return (
+            <div key={label}>
+              <dd title={number(value)} aria-label={number(value)}>
+                {step === null ? (
+                  total(value)
+                ) : (
+                  <RunningTotal
+                    from={replay.totals[step - 1]?.[key] ?? 0}
+                    to={replay.totals[step][key]}
+                  />
+                )}
+              </dd>
+              <dt>{label}</dt>
+            </div>
+          );
+        })}
       </dl>
       <div className="logbook-passport">
         <div
@@ -282,7 +378,7 @@ export default function AviationLogbook() {
             <div key={code}>
               <button
                 type="button"
-                className="logbook-country"
+                className={`logbook-country${arrival('country', code)}`}
                 aria-label={countryName(code)}
                 aria-pressed={country === code}
                 tabIndex={
@@ -291,7 +387,10 @@ export default function AviationLogbook() {
                 onFocus={() => setFlagStop(index)}
                 onKeyDown={(event) => moveAlong(event, index)}
                 title={countryName(code)}
-                onClick={() => setCountry(country === code ? null : code)}
+                onClick={() => {
+                  setStep(null);
+                  setCountry(country === code ? null : code);
+                }}
               >
                 {/* A 44 px local SVG mark gains nothing from next/image, and the atlas check renders this view outside the framework. */}
                 {/* oxlint-disable-next-line next/no-img-element */}
@@ -323,7 +422,7 @@ export default function AviationLogbook() {
               <div key={item.code}>
                 <button
                   type="button"
-                  className="logbook-airline"
+                  className={`logbook-airline${arrival('airline', item.code)}`}
                   data-airline={item.code}
                   aria-label={`${brand.name} · ${item.flights} ${item.flights === 1 ? 'flight' : 'flights'}`}
                   aria-pressed={airline === item.code}
@@ -335,9 +434,10 @@ export default function AviationLogbook() {
                   onFocus={() => setAirlineStop(index)}
                   onKeyDown={(event) => moveAlong(event, index)}
                   title={brand.name}
-                  onClick={() =>
-                    setAirline(airline === item.code ? null : item.code)
-                  }
+                  onClick={() => {
+                    setStep(null);
+                    setAirline(airline === item.code ? null : item.code);
+                  }}
                 >
                   {/* oxlint-disable-next-line next/no-img-element */}
                   <img
