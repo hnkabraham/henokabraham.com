@@ -139,7 +139,12 @@ for (const [from, to] of Object.entries(imports))
     .replaceAll(`from '${from}'`, `from '${to}'`)
     .replaceAll(`from "${from}"`, `from "${to}"`);
 const { default: View } = await import(uri(code));
-const html = renderToStaticMarkup(createElement(View));
+const html = renderToStaticMarkup(createElement(View, { mapFlags: true }));
+// As served, the map holds back its flags: an SVG can't load them lazily.
+assert.ok(
+  !/<image[^>]*href=/.test(renderToStaticMarkup(createElement(View))),
+  "the map's flags wait until it is near",
+);
 const count = (pattern) => (html.match(pattern) ?? []).length;
 assert.equal(count(/<option /g), flightAtlas.years.length + 1);
 // A return to the departure airport is a flight with no arc to draw.

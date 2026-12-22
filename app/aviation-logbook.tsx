@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUpRight, Plane, Play, Square } from 'lucide-react';
 import { flightAtlas } from './flight-atlas';
 import { mapPoint, routePath } from '@/lib/personal-flight-log';
@@ -69,7 +69,25 @@ function RunningTotal({ from, to }: { from: number; to: number }) {
   return total(value);
 }
 
-export default function AviationLogbook() {
+export default function AviationLogbook({ mapFlags = false }: { mapFlags?: boolean }) {
+  // An SVG's pictures can't be lazy, and in the page's markup the map's
+  // twelve flags would download ahead of the opening, so they get their
+  // addresses once the map is a screen or two away.
+  const map = useRef<SVGSVGElement>(null);
+  const [flags, setFlags] = useState(mapFlags);
+  useEffect(() => {
+    if (!map.current) return;
+    const approach = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        approach.disconnect();
+        setFlags(true);
+      },
+      { rootMargin: '1200px 0px' },
+    );
+    approach.observe(map.current);
+    return () => approach.disconnect();
+  }, []);
   const [year, setYear] = useState('all');
   const [country, setCountry] = useState<string | null>(null);
   const [airline, setAirline] = useState<string | null>(null);
@@ -251,6 +269,7 @@ export default function AviationLogbook() {
         <svg role="img" aria-label="Travel route map with international destination flags"
           viewBox="0 0 1000 500"
           className="logbook-map"
+          ref={map}
         >
           <defs>
             <pattern
@@ -307,7 +326,7 @@ export default function AviationLogbook() {
               <g transform={`translate(${labelX},${labelY})`}>
                 <circle cx="14" cy="14" r="14" fill="#102c3e" />
                 <image
-                  href={countryFlag(airport.country)}
+                  href={flags ? countryFlag(airport.country) : undefined}
                   width="28"
                   height="28"
                   clipPath="url(#logbook-flag-circle)"
